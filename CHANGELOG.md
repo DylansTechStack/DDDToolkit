@@ -31,6 +31,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The pages of Audit, Storage, Worklist and Tenancy and the agent skill describe `AddAuditEntryType()`, `AuditEntry.At` and the
   GraphQL names of `FileUpload`, `WorkItem`, `LoginPolicy` and `JoinableTenant` of DTS Pro.
 - The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.86.0.
+- The Extensibility pages and the agent skill describe `[Extensible]` on a child entity and `FieldFunctions.City`. The Clients page describes
+  `RegisterAddress`, `StoreRegisterAddress` and `RegisterAddressChanged`. They come out with the next release of DTS Pro.
 - The Extensibility pages and the agent skill describe `FieldType.Address`, which comes out with DTS Pro 0.86.0.
 - The page Copy per module of Features and the agent skill describe `AddFeatureCopy` with the two integration events.
   `AddFeatureCopy` registers the handlers that write the copy. The method comes out with DTS Pro 0.88.0.

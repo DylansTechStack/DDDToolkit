@@ -8,7 +8,7 @@ The examples add customizable fields to the work orders of Harbor Works, in the 
 
 ## Declaring the classes
 
-The attribute `[Extensible]` gives an aggregate root customizable fields. The argument is the record kind, which is the kind of
+The attribute `[Extensible]` gives an aggregate root or a child entity customizable fields. The argument is the record kind, which is the kind of
 record that a field belongs to. For example, `Works.WorkOrder` is the record kind of the work orders.
 `[OfTenant]` of Tenancy marks the property that holds the tenant of the work order.
 
@@ -137,6 +137,23 @@ var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("b
   [Who filled in a value](#who-filled-in-a-value).
 - `FieldValuesChanged` holds the keys of the changed fields. The event holds no values, because a field can hold personal data.
 - Your class can refuse a change in the partial method `OnChangingFields(FieldValues changed, ref Error? error)`.
+
+### Fields of a child entity
+
+A child entity, such as a task of a work order, can have fields of its own. Declare it with `[Entity<Guid>]` and
+`[Extensible("Works.Task")]`. The tenant then has a separate list of fields for the tasks.
+
+```csharp
+[Entity<Guid>]
+[Extensible("Works.Task")]
+public sealed partial class WorkTask;
+```
+
+- A child entity raises no domain event. The method of the work order that calls `ChangeFields` of the task raises the event of
+  the change.
+- `[Extensible]` also works on a class of an entity template, such as `[ClientContact<ClientContactId>]` of Clients.
+- Map the tasks with `OwnsMany` in the context, with one mapping per class. `DeleteAsync<WorkTask>` reads the tasks through the
+  work orders, so the query filters of `WorkOrder` hold for this check.
 
 ### Who filled in a value
 
@@ -268,6 +285,8 @@ var sorted = found.Value.OrderByField(schema, FieldKey.Create("berth"));
 - The filters are `Contains`, `Is`, `AtLeast`, `AtMost`, `AnyOf`, `Empty` and `Filled`.
 - A filter works on a field with `IsFilterable`.
 - Only the filters `Empty` and `Filled` work on an address. `OrderByField` returns `Extensibility.Field.NotSortable` for an address.
+- `FieldFunctions.City(order.Fields, "site")` reads the city of an address in a `Where` that also reads other columns, for
+  example a search in the title or the city. A removed field keeps its values, so check the schema for the field first.
 - Records without a value come last in both directions. An option sorts on its place in the list of the field.
 
 ## GraphQL

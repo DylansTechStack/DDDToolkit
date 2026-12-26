@@ -742,7 +742,10 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Call `CreateCopiesAsync()` again after a release that adds a record kind. The call makes only the missing copies.
 - Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
   values with `schema.Read(workOrder.Fields)`.
+- `[Extensible]` also works on a child entity, such as `[ClientContact<ClientContactId>]`. `ChangeFields` of a child raises no
+  event, so the aggregate root raises the event of the change.
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+  `FieldFunctions.City(order.Fields, "site")` reads the city of an address in a condition with other columns.
 - `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
   the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
 - A field with `FieldType.Address` holds a postal address: `FieldInput.Address(key, new FieldPostalAddress("Quay 4", city: "Rotterdam"))`.
