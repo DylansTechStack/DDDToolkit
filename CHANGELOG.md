@@ -12,7 +12,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.88.0] - 2026-12-26
 
-DTS Pro 0.88.0 comes out after this release. There is no 0.87.0.
+DTS Pro 0.88.0 comes out after this release. DTS.DDD and DTS Pro have no release 0.87.0.
 
 ### Added
 
