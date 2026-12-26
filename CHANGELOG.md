@@ -40,6 +40,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The refusal of a unique index has a `Field` when the error of the index names one. Before, an index could declare only
   a code, a message and a kind, so a form could not show the message next to its input.
 
+### Changed
+
+- The Storage page and the agent skill show the generic interface `IStorageService<InspectionFile, InspectionFileId>`. From
+  DTS Pro 0.88.0, the generator writes no class and no alias for `StorageService`, `IStorageService` and `StorageSweep`.
+
 ## [0.86.0] - 2026-12-26
 
 DTS Pro 0.86.0 comes out after this release.
