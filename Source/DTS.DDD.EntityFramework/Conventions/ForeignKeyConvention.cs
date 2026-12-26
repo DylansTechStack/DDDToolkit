@@ -23,7 +23,7 @@ namespace DTS.DDD.EntityFramework.Conventions;
 ///   <item>An id of a child entity. The child entity is reached through its aggregate root.</item>
 ///   <item>An id whose type is not named after the aggregate root. <c>HarborSettings</c> with the key <c>HarborId</c> is
 ///     no target, because a harbor without settings has no row there. <c>BerthId</c> names <c>Berth</c> and <c>BerthAggregate</c>.</item>
-///   <item>A property that a generic class declares, such as a template of Tenancy or Membership. The package maps these.</item>
+///   <item>A property that a generic class declares, such as a template of Tenancy or Membership. The package maps the properties of its generic classes.</item>
 ///   <item>A property of a class that is stored in a JSON column.</item>
 /// </list>
 /// </para>
@@ -94,8 +94,8 @@ public sealed class ForeignKeyConvention : IModelFinalizingConvention
             properties.Add(property);
         }
 
-        // Entity Framework gives a required foreign key of a convention ON DELETE CASCADE, and that call wins from another
-        // call of a convention. The source DataAnnotation keeps Restrict.
+        // Entity Framework gives a required foreign key from a convention ON DELETE CASCADE. A setting with the source
+        // DataAnnotation overrides a setting with the source Convention, so fromDataAnnotation keeps Restrict.
         entityType.Builder.HasRelationship(root, properties, key, fromDataAnnotation: true)
             ?.IsUnique(false, fromDataAnnotation: true)
             ?.OnDelete(DeleteBehavior.Restrict, fromDataAnnotation: true);

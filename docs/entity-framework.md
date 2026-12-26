@@ -690,14 +690,14 @@ flowchart LR
   inspection names. Write `HasOne<Berth>().WithMany().HasForeignKey(row => row.Berth).OnDelete(DeleteBehavior.Cascade)` in
   `OnModelCreating` for another behavior. A foreign key of the context replaces the one of the convention.
 - **The index.** Entity Framework makes an index for the foreign key, unless another index starts with the same column.
-  An index of the context that starts with the column, such as `HasIndex(row => new { row.Berth, row.PlannedOn })`,
-  takes its place.
-- **Another module.** An id whose aggregate root this context does not map gets no foreign key and no index. The same
-  holds for a table that the context leaves out of its migrations with `ExcludeFromMigrations`.
+  For example, `HasIndex(row => new { row.Berth, row.PlannedOn })` in the context replaces the index on `Berth`.
+- **Another module.** An id whose aggregate root this context does not map gets no foreign key and no index. An
+  id whose aggregate root has a table that the context leaves out of its migrations with `ExcludeFromMigrations` also gets
+  no foreign key and no index.
 - **An id as the key of another class.** `HarborSettings` with the key `HarborId` is no target, because its name differs
   from the id. A harbor without settings has no row in that table.
 - **Child entities.** A child entity can hold the id of an aggregate root, and gets the foreign key. The id of a child
-  entity gets none, because other aggregates reach the child entity through its aggregate root.
+  entity gets no foreign key, because other aggregates reach the child entity through its aggregate root.
 - **Templates of a package.** A property that a generic class of a package declares, such as the role of a grant in
   Tenancy, gets no foreign key from this convention. The package maps the property.
 - **Key parts.** The foreign key to an aggregate root with `[KeyPart]` covers its key parts too. The class needs a
@@ -714,7 +714,8 @@ public sealed partial class Inspection
     public BerthId? Requested { get; private set; }
 }
 
-// A copy of the tenants of another module. An event brings the row, and the rows that name the tenant can come first.
+// A copy of the tenants of another module. An event handler writes the row.
+// A row that names the tenant can be saved before that event arrives.
 [NoForeignKey]
 [AggregateRoot<TenantId>]
 public sealed partial class Tenant

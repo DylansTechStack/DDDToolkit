@@ -20,7 +20,7 @@ public sealed partial class Pontoon
     public PontoonId? Parent { get; private set; }
 }
 
-/// <summary>A copy of another module's data. Its rows come and go apart from the rows that name them.</summary>
+/// <summary>A copy of another module's data. A row of this class can be written after the rows that name it, or deleted before them.</summary>
 [NoForeignKey]
 [AggregateRoot<Guid>]
 public sealed partial class Skipper
@@ -67,7 +67,7 @@ public sealed partial class Stay
 
     public PontoonId? MovedTo { get; private set; }
 
-    /// <summary>The pontoon that the skipper asked for. The stay keeps it after the pontoon is deleted.</summary>
+    /// <summary>The pontoon that the skipper asked for. The stay keeps the id after the pontoon is deleted.</summary>
     [NoForeignKey]
     public PontoonId? Requested { get; private set; }
 
