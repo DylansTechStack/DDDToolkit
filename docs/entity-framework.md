@@ -294,8 +294,9 @@ migration's snapshot and a compiled model. A package's convention states its par
 
 ### `AddDDDToolkitConventions` and `Add{Module}Converters`
 
-`AddDDDToolkitConventions` adds the toolkit's eight conventions to the model. It is the same for every context, so it
-takes no arguments. [Generated code and conventions](#generated-code-and-conventions) describes each convention.
+`AddDDDToolkitConventions` adds the toolkit's conventions to the model.
+[Generated code and conventions](#generated-code-and-conventions) describes each convention. The argument
+`foreignKeys: true` adds the convention that makes [foreign keys](#foreign-keys).
 
 `Add{Module}Converters` is generated, once per assembly that declares identifiers or single value objects. It
 registers the value converter that the generator wrote for each of them, so Entity Framework stores an `OrderId` as
@@ -638,6 +639,96 @@ flowchart LR
 
 `SchemaErrorCodes` lists the error of both forms
 ([Error codes for a frontend](results.md#error-codes-for-a-frontend)).
+
+### Foreign keys
+
+An aggregate refers to another aggregate with its id. With `foreignKeys: true`, the id of an aggregate root of the same
+context becomes a foreign key:
+
+```csharp {3}
+protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    configurationBuilder.AddDDDToolkitConventions(foreignKeys: true);
+    configurationBuilder.AddHarborConverters();
+}
+```
+
+```csharp
+[AggregateRoot<Guid>]
+public sealed partial class Inspection
+{
+    // FOREIGN KEY ("Berth") REFERENCES "Berths" ("Id") ON DELETE RESTRICT, and an index on "Berth".
+    public BerthId Berth { get; private set; }
+}
+```
+
+The convention reads the type of the property. `BerthId` names the aggregate root `Berth` or `BerthAggregate`. The
+argument is off by default, because a context with tables gets the new foreign keys in its next migration. That
+migration fails when a row names an id that does not exist.
+
+The diagram shows which properties of `Inspection` get a foreign key in a context that maps `Berth`. Purple is the
+aggregate root with the properties, green is the foreign key, and grey is an id without a foreign key:
+
+```mermaid
+flowchart LR
+    inspection["<b>Inspection</b><br/><small>three ids</small>"]
+    berth["<b>Berth</b><br/><small>table in this context</small>"]
+    seat["<b>Seat</b><br/><small>table of another module</small>"]
+    requested["<b>Berth</b><br/><small>[NoForeignKey]</small>"]
+    inspection -->|"BerthId Berth"| berth
+    inspection -.->|"SeatId Inspector"| seat
+    inspection -.->|"BerthId? Requested"| requested
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class inspection strong
+    class berth good
+    class seat,requested muted
+```
+
+- **Delete behavior.** The foreign key has `ON DELETE RESTRICT`. The database refuses to delete a berth that an
+  inspection names. Write `HasOne<Berth>().WithMany().HasForeignKey(row => row.Berth).OnDelete(DeleteBehavior.Cascade)` in
+  `OnModelCreating` for another behavior. A foreign key of the context replaces the one of the convention.
+- **The index.** Entity Framework makes an index for the foreign key, unless another index starts with the same column.
+  For example, `HasIndex(row => new { row.Berth, row.PlannedOn })` in the context replaces the index on `Berth`.
+- **Another module.** An id whose aggregate root this context does not map gets no foreign key and no index. An
+  id whose aggregate root has a table that the context leaves out of its migrations with `ExcludeFromMigrations` also gets
+  no foreign key and no index.
+- **An id as the key of another class.** `HarborSettings` with the key `HarborId` is no target, because its name differs
+  from the id. A harbor without settings has no row in that table.
+- **Child entities.** A child entity can hold the id of an aggregate root, and gets the foreign key. The id of a child
+  entity gets no foreign key, because other aggregates reach the child entity through its aggregate root.
+- **Templates of a package.** A property that a generic class of a package declares, such as the role of a grant in
+  Tenancy, gets no foreign key from this convention. The package maps the property.
+- **Key parts.** The foreign key to an aggregate root with `[KeyPart]` covers its key parts too. The class needs a
+  property with the same name and type for each part. Without that property, the convention makes no foreign key.
+
+`[NoForeignKey]` leaves a foreign key out:
+
+```csharp
+[AggregateRoot<Guid>]
+public sealed partial class Inspection
+{
+    // The inspection keeps the id after the berth is deleted.
+    [NoForeignKey]
+    public BerthId? Requested { get; private set; }
+}
+
+// A copy of the tenants of another module. An event handler writes the row.
+// A row that names the tenant can be saved before that event arrives.
+[NoForeignKey]
+[AggregateRoot<TenantId>]
+public sealed partial class Tenant
+{
+}
+```
+
+- On a property, the column gets no foreign key.
+- On an aggregate root, no property gets a foreign key to its table. Use this for a copy of another module's data that
+  arrives after the rows that name it, or that is deleted before them.
+
+Two aggregate roots that name each other each get a foreign key. Entity Framework cannot save two new rows that name each
+other in one `SaveChangesAsync`. Save one row first, or mark one of the two properties `[NoForeignKey]`.
 
 ### Read-only collections of primitives
 
@@ -1156,6 +1247,7 @@ Both lines are needed:
 | `UniqueConvention` | Makes the unique index of a property marked `[Unique]`, with the refusal that the marker names ([Unique values](#unique-values)). `MarkerConvention` runs it. |
 | `AggregateRootVersionConvention` | Makes `Version` on every aggregate root a concurrency token |
 | `KeyPartConvention` | Puts `[KeyPart]` properties into the primary key ahead of `Id`, and into the foreign key of every owned type below ([Composite keys](composite-keys.md)) |
+| `ForeignKeyConvention` | Makes a foreign key with `ON DELETE RESTRICT` for a property that holds the id of an aggregate root of the context. Only `AddDDDToolkitConventions(foreignKeys: true)` adds it ([Foreign keys](#foreign-keys)). |
 | `EnumNameConvention` | Stores an enum of an entity or a value object as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
 | `ChildEntityConvention` | Maps a class marked `[Entity<TId>]` as an owned type, also when its project references no Entity Framework ([A domain project without Entity Framework](#a-domain-project-without-entity-framework)) |
 | `ChildTableNameConvention` | Names the table of an owned collection after the aggregate and the navigation, such as `OrderLines` for `Order.Lines`. A table named with `ToTable` keeps that name. |

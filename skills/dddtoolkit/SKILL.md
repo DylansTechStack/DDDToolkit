@@ -1114,6 +1114,13 @@ The mistakes it prevents most often:
   check before the save. `[Unique]` without an error refuses with `Duplicate<Berth>`. `NullsAreEqual = true` lets one row
   have no value, on Postgres 15 or later. Write `HasIndex(...).IsUnique().RefusesAs(...)` only for an index with a filter
   or over a shadow property. See `entity-framework.md`, "Unique values".
+- `AddDDDToolkitConventions(foreignKeys: true)` makes a foreign key with `ON DELETE RESTRICT` and an index for each
+  property that holds the id of an aggregate root of the same context. Write no
+  `HasOne<Berth>().WithMany().HasForeignKey(...)` and no `HasIndex` for the id of an aggregate root of the same context.
+  Write `HasForeignKey` only for another delete behavior. `[NoForeignKey]` on the property leaves the foreign key out, for
+  a row that stays after the berth is deleted. `[NoForeignKey]` on an aggregate root is for a copy of another module's
+  data that arrives late or is deleted first. The id type must be named after the class: `BerthId` of `Berth`. See
+  `entity-framework.md`, "Foreign keys".
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
 
 ## Supporting domains, Tenancy and GraphQL

@@ -20,6 +20,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `RefusesAs(new BerthNumberTaken())`.
 - `Product.Sku` of the webshop sample is `[Unique]`. `POST /products` returns a 409 with the code
   `Catalog.Product.Duplicate` for a SKU that exists.
+- `AddDDDToolkitConventions(foreignKeys: true)` makes a foreign key with `ON DELETE RESTRICT` for each property that holds
+  the id of an aggregate root of the same context. The argument is off by default. A context that sets
+  `foreignKeys: true` gets the foreign keys in its next migration.
+- `[NoForeignKey]` on a property or on an aggregate root leaves out the foreign key of the convention.
+- `User.Favorite` of `DTS.DDD.ExampleApi` holds a `ProductId`, which the context maps as a foreign key.
 - `[DisplayName]` takes the name of a type parameter in braces. `[DisplayName("{TStoredFile}Upload")]` on
   `FileUpload<TStoredFile>` names `FileUpload<ProjectFile>` `ProjectFileUpload`. The name of the type argument is its own
   `[DisplayName]`, or the name of its class.
