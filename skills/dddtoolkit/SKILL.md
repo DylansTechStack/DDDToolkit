@@ -589,7 +589,8 @@ A handler takes the generic interface with the stored file class of its module: 
 `StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
 shares a bucket sets its own prefix. In a host with two modules that store files, each module calls
 `services.AddStorage<InspectionFile>(options => ...)` with its stored file class, so each class has its own kinds and prefix.
-One of the modules renames its classes with `[assembly: TemplateFacadeName("StorageService", "InspectionStorage")]`.
+A handler takes `IStorageService<InspectionFile, InspectionFileId>` of `DTS.Storage.Services`, and a job of the application takes
+`StorageSweep<InspectionFile, InspectionFileId>`. Write no `[assembly: TemplateFacadeName]` line for them.
 Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
 
@@ -663,8 +664,8 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
     : IResultCommand<Project>, IProjectsRequest;
 
 services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
-services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();   // modelBuilder.AddFeatureCopy() maps FeatureCopies
-services.AddFeatureAccess<IProjectsRequest>();                  // the check of [RequiresFeature]
+services.AddFeatureCopy<IProjectsRequest, ProjectsContext, TenantFeaturesChangedV1, FeatureRulesChangedV1>("projects");
+services.AddFeatureAccess<IProjectsRequest>();   // the check of [RequiresFeature]
 ```
 
 - One module owns the tables. It declares `[FeatureControlAggregate<TId>]`, `[FeatureSwitchAggregate<TId>]`,
@@ -672,10 +673,14 @@ services.AddFeatureAccess<IProjectsRequest>();                  // the check of 
   `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`, `services.AddFeaturesEntityFramework<TContext>()`
   and `services.AddFeaturesTenancy()`, and changes the rows with `FeatureService`. Its outbox registration calls
   `outbox.AddFeaturesDomainEvents()`, because the events of the package are generic.
-- Another module can keep a copy with `services.AddFeatureCopy<TRequests, TContext>()`. The module that owns the
-  tables then publishes `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in integration events, and the
-  handlers of the other module call `IFeatureCopy<TRequests>.SetTenantAsync` and `SetRulesAsync`.
-  `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
+- Another module can keep a copy. `modelBuilder.AddFeatureCopy()` maps the table `FeatureCopies`, and
+  `services.AddFeatureCopy<TRequests, TContext, TTenantFeatures, TFeatureRules>("projects")` registers the handlers that write
+  the copy. Do not write these handlers by hand.
+- The module that owns the tables declares two integration events. The event with the facts of a tenant implements
+  `ITenantFeaturesChanged`, and the event with the rules implements `IFeatureRulesChanged`. The module publishes the results of
+  `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in these events.
+- The module with the copy begins system work in the tenant of the event with `Around` of `AddModuleIntegrationEvents`.
+- `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
   tables of Features from another module by hand.
 - A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.
 - A feature is active when it is released (enforced rule, override, label rule, rule for everyone, catalogue) and an
@@ -740,6 +745,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
 - `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
   the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
+- A field with `FieldType.Address` holds a postal address: `FieldInput.Address(key, new FieldPostalAddress("Quay 4", city: "Rotterdam"))`.
+  Use this type for an address instead of four text fields.
 - A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
   of units with their symbols in the application, and check the key against the list.
 - `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
@@ -987,7 +994,8 @@ handler reads through `IAuditReader<AuditEntry>` or `IAuditTrailDataLoader<Audit
 `[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a change without the value. `ExecuteUpdate` gives no entry. Do not
 write a history table, a trigger or a comparison of old and new values by hand. `AddDDDToolkitTypes()`
 leaves the module, the record, the scope, the actor and the tenant of the entry out of the GraphQL type. These members have
-`[Bookkeeping]`. Add the actor with a resolver
+`[Bookkeeping]`. `AddAuditEntryType()` of `DylansTechStack.Pro.Audit.HotChocolate` gives `id` the type `ID!` and sets the
+descriptions, so write no `Configure` for the entry. The moment of the entry is `At`. Add the actor with a resolver
 `GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. `AuditChange.ItemId` and
 `AuditValue.ReferenceType` have `[Bookkeeping]` too (0.69.0). `IAuditTrailDataLoader<AuditEntry>` takes
 `new AuditTrailKey(subject, paging)` with HotChocolate's `PagingArguments` and returns a `Result<Page<AuditEntry>>`
@@ -1101,6 +1109,19 @@ The mistakes it prevents most often:
 - `AddDDDToolkitConventions()` stores an enum as the name of its value, also in a value object (0.71.0). Mark an enum `[StoredAsNumber]` to keep it a
   number, for a large table or a hot index. An owned collection gets the table `{Owner}{Navigation}`, such as
   `OrderLines`.
+- A value that occurs once is `[Unique<BerthNumberTaken>(nameof(HarborId))]` on the property, with no `HasIndex` in the
+  context. The arguments name the properties that the value is unique within. On a child entity the owner comes first
+  in the index. The save of a second row is refused with the error, also when two commands race, so the handler needs no
+  check before the save. `[Unique]` without an error refuses with `Duplicate<Berth>`. `NullsAreEqual = true` lets one row
+  have no value, on Postgres 15 or later. Write `HasIndex(...).IsUnique().RefusesAs(...)` only for an index with a filter
+  or over a shadow property. See `entity-framework.md`, "Unique values".
+- `AddDDDToolkitConventions(foreignKeys: true)` makes a foreign key with `ON DELETE RESTRICT` and an index for each
+  property that holds the id of an aggregate root of the same context. Write no
+  `HasOne<Berth>().WithMany().HasForeignKey(...)` and no `HasIndex` for the id of an aggregate root of the same context.
+  Write `HasForeignKey` only for another delete behavior. `[NoForeignKey]` on the property leaves the foreign key out, for
+  a row that stays after the berth is deleted. `[NoForeignKey]` on an aggregate root is for a copy of another module's
+  data that arrives late or is deleted first. The id type must be named after the class: `BerthId` of `Berth`. See
+  `entity-framework.md`, "Foreign keys".
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
 
 ## Supporting domains, Tenancy and GraphQL

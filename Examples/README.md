@@ -981,6 +981,7 @@ over a stub).
 | Inviting a person by address: the package's invitations, an account through the identity port, whose id the invitation keeps so it can be mailed again or deleted unused, a seat when they accept | `Invitation` in `...Tenants.Domain/Aggregates/Invitations/`, the feature `Invitations` in `...Tenants.Application` and `...Tenants.Api`, with a route and a GraphQL field for each command and query, `AddTenancyInvitations` in `TenantsContext.cs` and `TenantsInfrastructure.cs`, `Host/Auth/SampleIdentityAccounts.cs` and `Host/DevLogin/DevIdentityAccounts.cs`, `Ui/Components/Pages/Invitations.razor` and `AcceptInvitation.razor`, and for the link in Auth's mail `InvitationPage.cs` in the feature, `Sample:Invitations:AcceptPage`, `Ui/Auth/AuthLink.cs` and `Ui/Auth/LinkSignIn.cs`, which asks before a link's sign-in replaces a tab's; `InvitationScenarios`, `LinkSignInTests`, `InvitationFieldScenarios`, `InvitationOverTimeScenarios`, `InvitationWithSupabaseAuthTests`, `InvitedByMailTests` |
 | A column that never changes once its row is saved | `IsFixedAfterInsert()` on a project's number in `ProjectsContext.cs` and on an inspection's project in `InspectionsContext.cs`; `MigrationTests` |
 | A class kept to its tenant by a mark in the domain, with no line in its context: the tenant filter on its reads and Tenancy's save check on its writes | `[OfTenant]` on the `TenantId` of `Project`, `ProjectRole` and `Inspection` in the domain projects, which reference `DTS.Tenancy.Abstractions` for it and nothing else of Tenancy's, and which `AddDDDToolkitConventions()` in `ProjectsContext.cs` and `InspectionsContext.cs` maps; `ModuleModelTests` |
+| A value that occurs once, with no line in the context. `[Unique]` makes the unique index. The save of a second row is refused with `Duplicate<Product>` | `Product.Sku` in `Modules/Catalog/Examples.Webshop.Catalog/Domain/Aggregates/Products/Product.cs`, returned as a 409 by `Api/CatalogEndpoints.cs`; `UniqueSkuTests` |
 | A role a tenant makes, mapped by Membership with no line in its context: a name and a starter role once per tenant, because the role marks its tenant, and the module's own refusal on the name's index | `ProjectRole` in `...Projects.Domain/Aggregates/ProjectRoles/`, the `RefusesAs` on the name's index in `ProjectsContext.cs`; `ProjectRoleScenarios`, `MigrationTests` |
 | An administrators' starter role that lists its permissions, and the marks pinned by a test | `Tenancy/Examples.Tenancy.Catalogue/SampleCatalogue.cs`; `AccessAdminScenarios`, `ApplicationRuleScenarios` |
 | A role made from a starter role follows it: a permission a module brings later, or a permission added to a starter role, reaches the tenants' roles at the host's next start, what a tenant changed itself stays, and the change is in the access history | `SyncStarterRoles()` after `RunStartupChecks()` in `Host/Program.cs`, the `KeysFromPack` and `StarterRolesRenamed` migrations in `...Tenants.Infrastructure/Persistence/Migrations/` and their exported `*.tenants.ddd.sql` files; `StarterRoleSyncScenarios`, `MigrationTests` |
@@ -1043,10 +1044,11 @@ test suite, not to this folder.
 They still work, and `ExampleLibrary` is the only place FluentValidation validators and the
 HotChocolate attributes are demonstrated. Read `ModularMonolith.Supabase/` first.
 
-`ExampleApi` also holds the sample of a request handler that returns a `Result<T>`:
+`ExampleApi` also holds the samples of a foreign key from a typed id and of a request handler that returns a `Result<T>`:
 
 | What | Where |
 |---|---|
+| The id of an aggregate root as a foreign key, with no `HasForeignKey` in the context | `User.Favorite` in `Domain/UserAggregate/User.cs`, `AddDDDToolkitConventions(foreignKeys: true)` in `Context/ExampleContext.cs` |
 | `ToValidResult()` in a request handler, `Validation.Value-Invalid` as a 400 | `Users/ChangeUserEmail/ChangeUserEmail.cs`, `Controllers/UserController.cs` (`ChangeEmail`) |
 
 ## `DTS.DDD.NugetApi`

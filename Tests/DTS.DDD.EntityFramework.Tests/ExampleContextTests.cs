@@ -40,6 +40,9 @@ public sealed class ExampleContextTests : IDisposable
         user.FindProperty(nameof(User.Email))!.GetMaxLength().Should().Be(EmailAddress.MaxLength);
         user.FindNavigation(nameof(User.Orders))!.ForeignKey.IsOwnership.Should().BeTrue("[Entity] Order is owned");
 
+        user.GetForeignKeys().Should().ContainSingle("ProductId is the id of an aggregate root of the context")
+            .Which.PrincipalEntityType.ClrType.Should().Be<Product>();
+
         var order = model.FindEntityType(typeof(Order))!;
         order.IsOwned().Should().BeTrue();
         var products = order.FindProperty(nameof(Order.Products))!;

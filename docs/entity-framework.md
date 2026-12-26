@@ -294,8 +294,9 @@ migration's snapshot and a compiled model. A package's convention states its par
 
 ### `AddDDDToolkitConventions` and `Add{Module}Converters`
 
-`AddDDDToolkitConventions` adds the toolkit's eight conventions to the model. It is the same for every context, so it
-takes no arguments. [Generated code and conventions](#generated-code-and-conventions) describes each convention.
+`AddDDDToolkitConventions` adds the toolkit's conventions to the model.
+[Generated code and conventions](#generated-code-and-conventions) describes each convention. The argument
+`foreignKeys: true` adds the convention that makes [foreign keys](#foreign-keys).
 
 `Add{Module}Converters` is generated, once per assembly that declares identifiers or single value objects. It
 registers the value converter that the generator wrote for each of them, so Entity Framework stores an `OrderId` as
@@ -564,6 +565,170 @@ A property marked `[KeyPart]` joins the primary key ahead of `Id`. The foreign k
 it. So an `Order` keyed `(RegionId, Id)` owns `OrderLine` rows keyed `(RegionId, OrderId, Id)`. The child needs a
 property with the same name, or the model fails to build. [Composite keys](composite-keys.md) has the rules, the
 order of several parts, and how to override it.
+
+### Unique values
+
+`[Unique]` on a property lets a value occur once. The convention makes a unique index, and the save of a second row is
+refused with an error. The save throws an `ErrorException` with that error. Inside a request with a result, the
+mediator returns the error as a failed result.
+
+**Harbors.Domain/Aggregates/Berths/Berth.cs**
+
+```csharp {4-5,12}
+using DTS.DDD.Abstractions.Attributes;
+using DTS.DDD.Results;
+
+[ErrorCode("Berth.Number-Taken", "Another berth of this harbor has this number.", Field = "number")]
+public sealed partial record BerthNumberTaken : ConflictError;
+
+[AggregateRoot<Guid>]
+public sealed partial class Berth
+{
+    public HarborId HarborId { get; private set; }
+
+    [Unique<BerthNumberTaken>(nameof(HarborId))]
+    public int Number { get; private set; }
+}
+```
+
+The marker replaces this configuration in the context:
+
+```csharp
+modelBuilder.Entity<Berth>()
+    .HasIndex(berth => new { berth.HarborId, berth.Number })
+    .IsUnique()
+    .RefusesAs(new BerthNumberTaken());
+```
+
+The diagram shows two commands that add berth 7 to one harbor at the same moment. Purple is the unique index, green is
+the row that is stored, and red is the refusal:
+
+```mermaid
+flowchart LR
+    first["<b>First command</b><br/><small>berth 7</small>"] --> index["<b>[Unique]</b><br/><small>HarborId, Number</small>"]
+    second["<b>Second command</b><br/><small>berth 7</small>"] --> index
+    index -->|"first save"| stored["<b>Stored</b>"]
+    index -->|"second save"| refused["<b>Refused</b><br/><small>Harbors.Berth.Number-Taken</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class index strong
+    class stored good
+    class refused bad
+```
+
+- **The columns.** The index covers the properties that the marker names, and then the marked property. `[Unique]`
+  without a name makes the value occur once in the table.
+- **A child entity.** The foreign key to the owner comes first in the index. The value occurs once per owner, such as
+  a line number in an order.
+- **The error.** `[Unique]` without a type argument refuses with `Duplicate<Berth>`, with the code
+  `Harbors.Berth.Duplicate`. `[Unique<TError>]` refuses with the code, the message, the kind and the `Field` of
+  `TError`. The error needs a constructor without parameters. An `UnexpectedError` refuses the model.
+- **Rows without a value.** On Postgres and SQLite, two rows without a value do not count as equal. On SQL Server,
+  Entity Framework adds a filter to the index that leaves out rows without a value. `[Unique(NullsAreEqual = true)]`
+  lets one row have no value. The index then has `NULLS NOT DISTINCT`, which needs Postgres 15 or later. Another
+  provider ignores the setting.
+- **The configuration of the context.** An index that `OnModelCreating` configures over the same properties keeps its
+  name, its filter and its `RefusesAs`. An index over a shadow property stays in `OnModelCreating`. Use
+  `RefusesAs(code, message)` there for a message that names a column in braces.
+- **Refused models.** The model is refused with an `InvalidOperationException` when the context maps no column for a
+  named property, when the class is mapped with `OwnsOne`, when two markers give one index two errors, or when the
+  context configures the same index with `IsUnique(false)`.
+- **Migrations.** The index has the name that `HasIndex` gives it. A context that moves from `HasIndex` to `[Unique]`
+  needs no new migration when the properties and their order stay the same.
+
+`SchemaErrorCodes` lists the error of both forms
+([Error codes for a frontend](results.md#error-codes-for-a-frontend)).
+
+### Foreign keys
+
+An aggregate refers to another aggregate with its id. With `foreignKeys: true`, the id of an aggregate root of the same
+context becomes a foreign key:
+
+```csharp {3}
+protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+{
+    configurationBuilder.AddDDDToolkitConventions(foreignKeys: true);
+    configurationBuilder.AddHarborConverters();
+}
+```
+
+```csharp
+[AggregateRoot<Guid>]
+public sealed partial class Inspection
+{
+    // FOREIGN KEY ("Berth") REFERENCES "Berths" ("Id") ON DELETE RESTRICT, and an index on "Berth".
+    public BerthId Berth { get; private set; }
+}
+```
+
+The convention reads the type of the property. `BerthId` names the aggregate root `Berth` or `BerthAggregate`. The
+argument is off by default, because a context with tables gets the new foreign keys in its next migration. That
+migration fails when a row names an id that does not exist.
+
+The diagram shows which properties of `Inspection` get a foreign key in a context that maps `Berth`. Purple is the
+aggregate root with the properties, green is the foreign key, and grey is an id without a foreign key:
+
+```mermaid
+flowchart LR
+    inspection["<b>Inspection</b><br/><small>three ids</small>"]
+    berth["<b>Berth</b><br/><small>table in this context</small>"]
+    seat["<b>Seat</b><br/><small>table of another module</small>"]
+    requested["<b>Berth</b><br/><small>[NoForeignKey]</small>"]
+    inspection -->|"BerthId Berth"| berth
+    inspection -.->|"SeatId Inspector"| seat
+    inspection -.->|"BerthId? Requested"| requested
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class inspection strong
+    class berth good
+    class seat,requested muted
+```
+
+- **Delete behavior.** The foreign key has `ON DELETE RESTRICT`. The database refuses to delete a berth that an
+  inspection names. Write `HasOne<Berth>().WithMany().HasForeignKey(row => row.Berth).OnDelete(DeleteBehavior.Cascade)` in
+  `OnModelCreating` for another behavior. A foreign key of the context replaces the one of the convention.
+- **The index.** Entity Framework makes an index for the foreign key, unless another index starts with the same column.
+  For example, `HasIndex(row => new { row.Berth, row.PlannedOn })` in the context replaces the index on `Berth`.
+- **Another module.** An id whose aggregate root this context does not map gets no foreign key and no index. An
+  id whose aggregate root has a table that the context leaves out of its migrations with `ExcludeFromMigrations` also gets
+  no foreign key and no index.
+- **An id as the key of another class.** `HarborSettings` with the key `HarborId` is no target, because its name differs
+  from the id. A harbor without settings has no row in that table.
+- **Child entities.** A child entity can hold the id of an aggregate root, and gets the foreign key. The id of a child
+  entity gets no foreign key, because other aggregates reach the child entity through its aggregate root.
+- **Templates of a package.** A property that a generic class of a package declares, such as the role of a grant in
+  Tenancy, gets no foreign key from this convention. The package maps the property.
+- **Key parts.** The foreign key to an aggregate root with `[KeyPart]` covers its key parts too. The class needs a
+  property with the same name and type for each part. Without that property, the convention makes no foreign key.
+
+`[NoForeignKey]` leaves a foreign key out:
+
+```csharp
+[AggregateRoot<Guid>]
+public sealed partial class Inspection
+{
+    // The inspection keeps the id after the berth is deleted.
+    [NoForeignKey]
+    public BerthId? Requested { get; private set; }
+}
+
+// A copy of the tenants of another module. An event handler writes the row.
+// A row that names the tenant can be saved before that event arrives.
+[NoForeignKey]
+[AggregateRoot<TenantId>]
+public sealed partial class Tenant
+{
+}
+```
+
+- On a property, the column gets no foreign key.
+- On an aggregate root, no property gets a foreign key to its table. Use this for a copy of another module's data that
+  arrives after the rows that name it, or that is deleted before them.
+
+Two aggregate roots that name each other each get a foreign key. Entity Framework cannot save two new rows that name each
+other in one `SaveChangesAsync`. Save one row first, or mark one of the two properties `[NoForeignKey]`.
 
 ### Read-only collections of primitives
 
@@ -1079,8 +1244,10 @@ Both lines are needed:
 | `InternalMemberConvention` | Ignores every member marked `[Internal]`, on entity types and complex types alike |
 | `ReadOnlyCollectionConvention` | Maps generated get-only collections of primitives and converted types as primitive collections, and applies the element converter |
 | `MarkerConvention` | Runs the convention of a package that a marker names with `[ModelConvention]`, in every model that maps a class with the marker, on the class or on a property. Tenancy's `[OfTenant]` and Membership's `[Member<...>]` and `[CustomRole<...>]` are mapped this way. A model with a marked class whose convention the application does not have is refused, naming the assembly to reference ([A marker mapped by a convention](writing-a-supporting-domain.md#a-marker-mapped-by-a-convention)). |
+| `UniqueConvention` | Makes the unique index of a property marked `[Unique]`, with the refusal that the marker names ([Unique values](#unique-values)). `MarkerConvention` runs it. |
 | `AggregateRootVersionConvention` | Makes `Version` on every aggregate root a concurrency token |
 | `KeyPartConvention` | Puts `[KeyPart]` properties into the primary key ahead of `Id`, and into the foreign key of every owned type below ([Composite keys](composite-keys.md)) |
+| `ForeignKeyConvention` | Makes a foreign key with `ON DELETE RESTRICT` for a property that holds the id of an aggregate root of the context. Only `AddDDDToolkitConventions(foreignKeys: true)` adds it ([Foreign keys](#foreign-keys)). |
 | `EnumNameConvention` | Stores an enum of an entity or a value object as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
 | `ChildEntityConvention` | Maps a class marked `[Entity<TId>]` as an owned type, also when its project references no Entity Framework ([A domain project without Entity Framework](#a-domain-project-without-entity-framework)) |
 | `ChildTableNameConvention` | Names the table of an owned collection after the aggregate and the navigation, such as `OrderLines` for `Order.Lines`. A table named with `ToTable` keeps that name. |
@@ -1189,7 +1356,7 @@ that a package brings. The first interceptor also refuses a save of a context th
 | 1 | `PublishDomainEventsInterceptor` | It delivers domain events first, so what the handlers change is part of the same save. |
 | 2 | `InvariantInterceptor` | It runs after the handlers, so it sees what they changed. |
 | 3 | `AggregateVersionInterceptor` | It runs after both, so a save that the invariants refuse raises no version. |
-| 4 | `DatabaseRefusalInterceptor` | It only handles a save that the database refused: the refusal that a unique index declares with `RefusesAs`, or `Access.Refused` for a row that a policy or a guard refused. It logs that as [a race or a disagreement](row-level-security.md#when-the-policies-refuse-what-c-allowed). |
+| 4 | `DatabaseRefusalInterceptor` | It only handles a save that the database refused: the refusal that a unique index declares with `[Unique]` or `RefusesAs`, or `Access.Refused` for a row that a policy or a guard refused. It logs that as [a race or a disagreement](row-level-security.md#when-the-policies-refuse-what-c-allowed). |
 
 `AddDDDToolkitEntityFramework` registers them. The options object is a singleton, and so are `InvariantInterceptor`,
 `AggregateVersionInterceptor` and `DatabaseRefusalInterceptor`, because they hold no state. `UseDDDToolkit` builds a

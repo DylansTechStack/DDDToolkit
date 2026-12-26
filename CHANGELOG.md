@@ -12,11 +12,49 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.87.0.
 - `ResourceAccessSet.OutsideMembers` is the set of the members from outside the organization of every resource the caller sees. A package
   that keeps members writes the function for the set, and `PostgresRowAccess` checks that the function takes no arguments.
 - The Tenancy pages and the agent skill describe `ISeatService.ChangeKindAsync` and `ApplicationCatalogue.OutsideSeatsFollowResources`,
   which come out with DTS Pro 0.89.0.
+
+## [0.88.0] - 2026-12-26
+
+DTS Pro 0.88.0 comes out after this release. DTS.DDD and DTS Pro have no release 0.87.0.
+
+### Added
+
+- `[Unique]` on a property of an aggregate root or a child entity makes a unique index and names its refusal.
+  `[Unique<BerthNumberTaken>(nameof(HarborId))]` replaces `HasIndex(...).IsUnique().RefusesAs(...)` in the context.
+  `[Unique]` without an error refuses with `Duplicate<T>`. On a child entity the index starts with the foreign key to the
+  owner. `NullsAreEqual` gives `NULLS NOT DISTINCT` on Postgres.
+- `RefusesAs(error)` on an index takes the code, the message, the kind and the field from an error, such as
+  `RefusesAs(new BerthNumberTaken())`.
+- `Product.Sku` of the webshop sample is `[Unique]`. `POST /products` returns a 409 with the code
+  `Catalog.Product.Duplicate` for a SKU that exists.
+- `AddDDDToolkitConventions(foreignKeys: true)` makes a foreign key with `ON DELETE RESTRICT` for each property that holds
+  the id of an aggregate root of the same context. The argument is off by default. A context that sets
+  `foreignKeys: true` gets the foreign keys in its next migration.
+- `[NoForeignKey]` on a property or on an aggregate root leaves out the foreign key of the convention.
+- `User.Favorite` of `DTS.DDD.ExampleApi` holds a `ProductId`, which the context maps as a foreign key.
+- `[DisplayName]` takes the name of a type parameter in braces. `[DisplayName("{TStoredFile}Upload")]` on
+  `FileUpload<TStoredFile>` names `FileUpload<ProjectFile>` `ProjectFileUpload`. The name of the type argument is its own
+  `[DisplayName]`, or the name of its class.
+- The pages of Audit, Storage, Worklist and Tenancy and the agent skill describe `AddAuditEntryType()`, `AuditEntry.At` and the
+  GraphQL names of `FileUpload`, `WorkItem`, `LoginPolicy` and `JoinableTenant` of DTS Pro.
+- The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which came out with DTS Pro 0.86.0.
+- The Extensibility pages and the agent skill describe `FieldType.Address`, which came out with DTS Pro 0.86.0.
+- The page Copy per module of Features and the agent skill describe `AddFeatureCopy` with the two integration events.
+  `AddFeatureCopy` registers the handlers that write the copy. The method comes out with DTS Pro 0.88.0.
+
+### Fixed
+
+- The refusal of a unique index has a `Field` when the error of the index names one. Before, an index could declare only
+  a code, a message and a kind, so a form could not show the message next to its input.
+
+### Changed
+
+- The Storage page and the agent skill show the generic interface `IStorageService<InspectionFile, InspectionFileId>`. From
+  DTS Pro 0.88.0, the generator writes no class and no alias for `StorageService`, `IStorageService` and `StorageSweep`.
 
 ## [0.86.0] - 2026-12-26
 

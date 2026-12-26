@@ -24,7 +24,7 @@ public static class ModelConfigurationBuilderExtensions
     ///   <item><see cref="ReadOnlyCollectionConvention"/>: generated <c>IReadOnlyList&lt;T&gt;</c> properties of primitives and value-converted ids are mapped as primitive collections, with the element converter applied.</item>
     ///   <item><see cref="InternalMemberConvention"/>: members marked <c>[Internal]</c> are never mapped.</item>
     ///   <item><see cref="KeyPartConvention"/>: properties marked <c>[KeyPart]</c> join the primary key ahead of <c>Id</c>, and the foreign key of every owned type below it. Types without key parts are not touched.</item>
-    ///   <item><see cref="MarkerConvention"/>: a class marked with an attribute that names a package's convention (<c>[ModelConvention]</c>), on the class or on a property, is mapped by that convention, as a property marked <c>[OfTenant]</c> is by Tenancy's and a class declared with <c>[Member&lt;…&gt;]</c> by Membership's. Models without such markers are not touched. It runs before the key parts, as a context's own calls do, and before the index check, so an index a package adds is checked.</item>
+    ///   <item><see cref="MarkerConvention"/>: a class marked with an attribute that names a package's convention (<c>[ModelConvention]</c>), on the class or on a property, is mapped by that convention, as a property marked <c>[OfTenant]</c> is by Tenancy's and a class declared with <c>[Member&lt;…&gt;]</c> by Membership's. A property marked <c>[Unique]</c> gets its unique index from <see cref="UniqueConvention"/> this way. Models without such markers are not touched. It runs before the key parts, as a context's own calls do, and before the index check, so an index a package adds is checked.</item>
     ///   <item><see cref="EnumNameConvention"/>: an enum property is stored as its name, such as <c>Finished</c>, with the length of the longest name. An enum marked <c>[StoredAsNumber]</c> or <c>[Flags]</c> stays a number.</item>
     ///   <item><see cref="ChildTableNameConvention"/>: the table of an owned collection takes the name of its owner and the navigation, such as <c>TenantOnboardingSteps</c>. A table named with <c>ToTable</c> keeps that name.</item>
     ///   <item><see cref="IndexRefusalConvention"/>: an index that says what it refuses with (<c>RefusesAs</c>) is checked: it is unique, and its message names only properties the entity type maps.</item>
@@ -33,6 +33,21 @@ public static class ModelConfigurationBuilderExtensions
     /// conventions are the same for every context.
     /// </summary>
     public static ModelConfigurationBuilder AddDDDToolkitConventions(this ModelConfigurationBuilder configurationBuilder)
+        => configurationBuilder.AddDDDToolkitConventions(foreignKeys: false);
+
+    /// <summary>
+    /// Adds the conventions of <see cref="AddDDDToolkitConventions(ModelConfigurationBuilder)"/>, and
+    /// <see cref="ForeignKeyConvention"/> when <paramref name="foreignKeys"/> is <see langword="true"/>:
+    /// <code>
+    /// builder.AddDDDToolkitConventions(foreignKeys: true);
+    /// </code>
+    /// A property that holds the id of an aggregate root of the same context then gets a foreign key with
+    /// <c>ON DELETE RESTRICT</c>. <c>[NoForeignKey]</c> on the property or on the aggregate root leaves the foreign key out.
+    /// A context with tables gets the new foreign keys in its next migration.
+    /// </summary>
+    /// <param name="configurationBuilder">The context's convention configuration.</param>
+    /// <param name="foreignKeys">Whether the id of an aggregate root of the context becomes a foreign key.</param>
+    public static ModelConfigurationBuilder AddDDDToolkitConventions(this ModelConfigurationBuilder configurationBuilder, bool foreignKeys)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
 
@@ -42,6 +57,12 @@ public static class ModelConfigurationBuilderExtensions
         configurationBuilder.Conventions.Add(static _ => new MarkerConvention());
         configurationBuilder.Conventions.Add(static _ => new AggregateRootVersionConvention());
         configurationBuilder.Conventions.Add(static _ => new KeyPartConvention());
+        if (foreignKeys)
+        {
+            // After the key parts, which are in the primary key that a foreign key references.
+            configurationBuilder.Conventions.Add(static _ => new ForeignKeyConvention());
+        }
+
         configurationBuilder.Conventions.Add(static _ => new EnumNameConvention());
         configurationBuilder.Conventions.Add(static _ => new ChildTableNameConvention());
         configurationBuilder.Conventions.Add(static _ => new IndexRefusalConvention());

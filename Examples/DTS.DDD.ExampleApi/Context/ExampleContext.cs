@@ -14,6 +14,7 @@ namespace DTS.DDD.ExampleApi.Context;
 ///   <item>[Entity] Order is an owned type (generated [Owned]); User.Orders is discovered as an owned collection.</item>
 ///   <item>Order.Products (generated IReadOnlyList&lt;ProductId&gt;) is mapped as a primitive collection of converted ids by the DDDToolkit conventions.</item>
 ///   <item>Ids and single value objects use the generated converters; PersonName is a complex type.</item>
+///   <item>User.Favorite is a foreign key to Products, because ProductId is the id of an aggregate root of this context.</item>
 ///   <item>User.Version and Product.Version are concurrency tokens.</item>
 /// </list>
 /// </summary>
@@ -39,7 +40,7 @@ public class ExampleContext : DbContext
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // The DDDToolkit conventions are the same for every context...
-        configurationBuilder.AddDDDToolkitConventions();
+        configurationBuilder.AddDDDToolkitConventions(foreignKeys: true);
 
         // ...the converters are generated per assembly that declares ids or single value objects.
         configurationBuilder.AddCommonConverters();
