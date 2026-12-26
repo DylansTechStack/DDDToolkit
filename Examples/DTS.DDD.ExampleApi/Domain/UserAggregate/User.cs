@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using DTS.DDD.Abstractions.Attributes;
+using DTS.DDD.ExampleApi.Domain.ProductAggregate.ValueObjects;
 using DTS.DDD.ExampleApi.Domain.UserAggregate.Entities;
 using DTS.DDD.ExampleApi.Domain.UserAggregate.Events;
 using DTS.DDD.ExampleApi.Domain.UserAggregate.ValueObjects;
@@ -26,6 +27,11 @@ public partial class User
 
     /// <summary>Orders placed by this user. Read-only outside the aggregate; backed by the generated <c>_orders</c> list.</summary>
     public partial IReadOnlyList<Order> Orders { get; }
+
+    /// <summary>The product that the user marked as favorite. <c>ExampleContext</c> maps the id as a foreign key to <c>Products</c>.</summary>
+    public ProductId? Favorite { get; private set; }
+
+    public void MarkFavorite(ProductId product) => Favorite = product;
 
     public void ChangeEmail(ValidEmailAddress email) => Email = email;
 

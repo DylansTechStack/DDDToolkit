@@ -33,6 +33,21 @@ public static class ModelConfigurationBuilderExtensions
     /// conventions are the same for every context.
     /// </summary>
     public static ModelConfigurationBuilder AddDDDToolkitConventions(this ModelConfigurationBuilder configurationBuilder)
+        => configurationBuilder.AddDDDToolkitConventions(foreignKeys: false);
+
+    /// <summary>
+    /// Adds the conventions of <see cref="AddDDDToolkitConventions(ModelConfigurationBuilder)"/>, and
+    /// <see cref="ForeignKeyConvention"/> when <paramref name="foreignKeys"/> is <see langword="true"/>:
+    /// <code>
+    /// builder.AddDDDToolkitConventions(foreignKeys: true);
+    /// </code>
+    /// A property that holds the id of an aggregate root of the same context then gets a foreign key with
+    /// <c>ON DELETE RESTRICT</c>. <c>[NoForeignKey]</c> on the property or on the aggregate root leaves the foreign key out.
+    /// A context with tables gets the new foreign keys in its next migration.
+    /// </summary>
+    /// <param name="configurationBuilder">The context's convention configuration.</param>
+    /// <param name="foreignKeys">Whether the id of an aggregate root of the context becomes a foreign key.</param>
+    public static ModelConfigurationBuilder AddDDDToolkitConventions(this ModelConfigurationBuilder configurationBuilder, bool foreignKeys)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
 
@@ -42,6 +57,12 @@ public static class ModelConfigurationBuilderExtensions
         configurationBuilder.Conventions.Add(static _ => new MarkerConvention());
         configurationBuilder.Conventions.Add(static _ => new AggregateRootVersionConvention());
         configurationBuilder.Conventions.Add(static _ => new KeyPartConvention());
+        if (foreignKeys)
+        {
+            // After the key parts, which are in the primary key that a foreign key references.
+            configurationBuilder.Conventions.Add(static _ => new ForeignKeyConvention());
+        }
+
         configurationBuilder.Conventions.Add(static _ => new EnumNameConvention());
         configurationBuilder.Conventions.Add(static _ => new ChildTableNameConvention());
         configurationBuilder.Conventions.Add(static _ => new IndexRefusalConvention());

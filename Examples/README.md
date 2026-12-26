@@ -1044,10 +1044,11 @@ test suite, not to this folder.
 They still work, and `ExampleLibrary` is the only place FluentValidation validators and the
 HotChocolate attributes are demonstrated. Read `ModularMonolith.Supabase/` first.
 
-`ExampleApi` also holds the sample of a request handler that returns a `Result<T>`:
+`ExampleApi` also holds the samples of a foreign key from a typed id and of a request handler that returns a `Result<T>`:
 
 | What | Where |
 |---|---|
+| The id of an aggregate root as a foreign key, with no `HasForeignKey` in the context | `User.Favorite` in `Domain/UserAggregate/User.cs`, `AddDDDToolkitConventions(foreignKeys: true)` in `Context/ExampleContext.cs` |
 | `ToValidResult()` in a request handler, `Validation.Value-Invalid` as a 400 | `Users/ChangeUserEmail/ChangeUserEmail.cs`, `Controllers/UserController.cs` (`ChangeEmail`) |
 
 ## `DTS.DDD.NugetApi`
