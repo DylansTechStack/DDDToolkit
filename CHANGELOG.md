@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.88.0] - 2026-12-26
+
+DTS Pro 0.88.0 comes out after this release. There is no 0.87.0.
+
 ### Added
 
 - `[Unique]` on a property of an aggregate root or a child entity makes a unique index and names its refusal.
@@ -30,8 +34,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `[DisplayName]`, or the name of its class.
 - The pages of Audit, Storage, Worklist and Tenancy and the agent skill describe `AddAuditEntryType()`, `AuditEntry.At` and the
   GraphQL names of `FileUpload`, `WorkItem`, `LoginPolicy` and `JoinableTenant` of DTS Pro.
-- The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.86.0.
-- The Extensibility pages and the agent skill describe `FieldType.Address`, which comes out with DTS Pro 0.86.0.
+- The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which came out with DTS Pro 0.86.0.
+- The Extensibility pages and the agent skill describe `FieldType.Address`, which came out with DTS Pro 0.86.0.
 - The page Copy per module of Features and the agent skill describe `AddFeatureCopy` with the two integration events.
   `AddFeatureCopy` registers the handlers that write the copy. The method comes out with DTS Pro 0.88.0.
 
