@@ -51,6 +51,8 @@ public sealed class ResultFieldsInterceptor : TypeInterceptor
             }
 
             field.Type = inferred.WithType(value);
+            // The formatter of ID reads from the result type whether the field returns one identifier or a list.
+            field.ResultType = value.Source;
             field.FormatterConfigurations.Add(Unwrap);
             // The generator gives a synchronous resolver a pure resolver as well. The context of a pure resolver throws
             // NotSupportedException on ReportError, so the field runs its normal resolver.
