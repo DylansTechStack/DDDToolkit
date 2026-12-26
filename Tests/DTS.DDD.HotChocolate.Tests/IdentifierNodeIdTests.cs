@@ -3,6 +3,7 @@ using DTS.DDD.ExampleLibrary.Common.ValueObjects;
 using DTS.DDD.ExampleLibrary.GraphQl;
 using DTS.DDD.HotChocolate.Tests.Domain;
 using DTS.DDD.HotChocolate.Tests.GraphQl;
+using DTS.DDD.Results;
 using FluentAssertions;
 using HotChocolate;
 using HotChocolate.Execution;
@@ -89,9 +90,33 @@ public class IdentifierNodeIdTests
         data.GetProperty("describePet").GetString().Should().Be(TestData.Cat.ToString());
     }
 
+    [Fact]
+    public async Task A_field_over_the_result_of_an_identifier_writes_the_node_id()
+    {
+        var first = await IdOfAsync("first");
+        var second = await IdOfAsync("second");
+
+        var data = await DataAsync("{ created createdLater allCreated }");
+
+        (await ExecutorAsync()).Schema.ToString().Should().Contain("created: ID!\n").And.Contain("allCreated: [ID!]!\n");
+        data.GetProperty("created").GetString().Should().Be(first);
+        data.GetProperty("createdLater").GetString().Should().Be(second);
+        data.GetProperty("allCreated").EnumerateArray().Select(id => id.GetString()).Should().Equal(first, second);
+    }
+
+    [Fact]
+    public async Task A_failed_result_of_an_identifier_gives_one_error_with_its_code()
+    {
+        var root = await RawAsync("{ refused }");
+
+        var error = root.GetProperty("errors").EnumerateArray().Should().ContainSingle().Which;
+        error.GetProperty("extensions").GetProperty("code").GetString().Should().Be("Basket.Closed");
+    }
+
     private static ValueTask<IRequestExecutor> ExecutorAsync()
         => new ServiceCollection()
             .AddGraphQL()
+            .AddDDDToolkitErrors()
             .AddDDDToolkitTypes()
             .AddDDDToolkitNodeIds()
             .AddGlobalObjectIdentification()
@@ -145,6 +170,14 @@ public class IdentifierNodeIdTests
         public NodeIdTests.Pet GetPet() => NodeIdTests.NodeQuery.Tibbles;
 
         public string DescribePet([ID<NodeIdTests.Pet>] CatId id) => id.ToString();
+
+        public Result<BasketId> GetCreated() => First;
+
+        public Task<Result<BasketId>> GetCreatedLaterAsync() => Task.FromResult<Result<BasketId>>(Second);
+
+        public Result<List<BasketId>> GetAllCreated() => new List<BasketId> { First, Second };
+
+        public Result<BasketId> GetRefused() => new ConflictError("Basket.Closed", "The basket is closed.");
 
         internal static Cart? Find(BasketId id) => Carts.GetValueOrDefault(id);
     }

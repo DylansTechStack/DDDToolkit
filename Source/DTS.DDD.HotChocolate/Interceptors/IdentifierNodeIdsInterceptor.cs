@@ -41,9 +41,11 @@ public sealed class IdentifierNodeIdsInterceptor : TypeInterceptor
                 {
                     if (!field.IsIntrospectionField && NodeTypeOf(field.Type, field.ResultType, context) is { } fieldNode)
                     {
+                        var earlier = field.FormatterConfigurations.ToList();
                         var descriptor = ObjectFieldDescriptor.From(context, field);
                         descriptor.ID(fieldNode);
                         descriptor.CreateConfiguration();
+                        MoveToEnd(field.FormatterConfigurations, earlier);
                     }
 
                     foreach (var argument in field.Arguments)
@@ -71,6 +73,20 @@ public sealed class IdentifierNodeIdsInterceptor : TypeInterceptor
                 }
 
                 break;
+        }
+    }
+
+    /// <summary>
+    /// Puts the formatters that the field had before <c>ID</c> behind the formatter of <c>ID</c>. HotChocolate runs the last
+    /// formatter first, so <see cref="ResultFieldsInterceptor"/> takes the identifier out of its result before the
+    /// formatter of <c>ID</c> writes the node id.
+    /// </summary>
+    private static void MoveToEnd(IList<ResultFormatterConfiguration> formatters, IReadOnlyList<ResultFormatterConfiguration> earlier)
+    {
+        foreach (var formatter in earlier)
+        {
+            formatters.Remove(formatter);
+            formatters.Add(formatter);
         }
     }
 

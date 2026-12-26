@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- A GraphQL field that returns `Result<BasketId>`, or a `Result` of a list of identifiers, writes the node ids. Before this
+  version the field gave an error for each success, and an error without the refusal code for a failure. The cause was the order of the
+  formatters of `AddDDDToolkitErrors()` and `AddDDDToolkitNodeIds()`.
+
 ## [0.88.0] - 2026-12-26
 
 DTS Pro 0.88.0 comes out after this release. DTS.DDD and DTS Pro have no release 0.87.0.
