@@ -13,6 +13,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Added
 
 - The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.87.0.
+- `ResourceAccessSet.OutsideMembers` is the set of the members from outside the organization of every resource the caller sees. A package
+  that keeps members writes the function for the set, and `PostgresRowAccess` checks that the function takes no arguments.
+- The Tenancy pages and the agent skill describe `ISeatService.ChangeKindAsync` and `ApplicationCatalogue.OutsideSeatsFollowResources`,
+  which come out with DTS Pro 0.89.0.
 
 ## [0.86.0] - 2026-12-26
 

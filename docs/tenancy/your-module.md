@@ -242,7 +242,9 @@ A kind of seat says what a person is to the tenant. Each kind is inside the orga
 - A seat of a kind **outside the organization** is placed at no unit and holds no role of the organization. While
   `NarrowOutsideSeats` is on, the seat reads its own seats and its tenant, and no unit, role or other seat
   ([What a seat outside the organization reads](postgres.md#what-a-seat-outside-the-organization-reads)).
-- A seat gets its kind when it is added, and keeps it. A person who changes kind gets a new seat.
+- A seat gets its kind when it is added. A seat outside the organization can get another kind outside the organization
+  ([Changing the kind of a seat](#changing-the-kind-of-a-seat)). No seat moves from outside the organization to inside or back. That person
+  gets a new seat.
 
 An application that declares no kinds has one kind, `member` (`SeatKinds.Member`), inside the organization.
 
@@ -312,6 +314,62 @@ Result<Seat> mira = await seats.AddAsync(identity, cancellationToken, kind: Harb
 - The seats and the invitations tables have the columns `Kind`, at most 64 characters, and `InOrganization`. A
   database with seats from before needs a migration that gives those rows your default kind and `InOrganization` true.
   The sample's migration `SeatKinds` does this.
+
+### Changing the kind of a seat
+
+Mira is a guest of Harbor Works. Later she repairs a crane there for a contractor, and Harbor Works has a second kind outside the
+organization, `contractor`. `ChangeKindAsync` gives her seat that kind, so she keeps her sign-in and her projects:
+
+```csharp
+using var scope = access.BeginSystemIn(tenant);
+Result<Seat> mira = await seats.ChangeKindAsync(seat, HarborSeatKinds.Contractor, cancellationToken);
+```
+
+- Only system work in the tenant changes a kind. A seat gets the refusal `Access.SystemOnly`. Your handler checks who may do it, and then
+  begins the system work.
+- Both kinds are outside the organization. Any other change is refused with `Tenancy.Seat.Kind-Fixed`.
+- The seat of an open invitation is refused with `Tenancy.Seat.State`.
+- The seat gets the default licence of the new kind ([Licences for outside seats](seat-licences.md)).
+- A member row keeps the kind that it was written with. Mira keeps her guest role on HQ refit. A new member row gets the kind
+  `contractor`, and then the role set for contractors counts.
+- The change raises `SeatKindChanged` with the old and the new kind.
+- A deactivated seat that accepts an invitation gets the kind of the invitation, when both kinds are outside the organization.
+
+### Hiding outside seats from colleagues
+
+A seat inside the organization reads every seat of the tenant by default, also the seats of guests and contractors. Set
+`OutsideSeatsFollowResources: true` on your catalogue to limit that to the people they work with:
+
+```csharp
+new ApplicationCatalogue(SeatKinds: HarborSeatKinds.All, OutsideSeatsFollowResources: true)
+```
+
+The diagram shows who reads Mira's seat with the setting on. Mira is a guest on HQ refit. Purple: Mira's seat. Green: a caller who
+reads the seat. Red: a caller who does not.
+
+```mermaid
+flowchart LR
+    ada["<b>Ada</b><br/><small>owns HQ refit</small>"] --> mira["<b>Mira</b><br/><small>guest on HQ refit</small>"]
+    rhea["<b>Rhea</b><br/><small>manages seats at North</small>"] --> mira
+    leo["<b>Leo</b><br/><small>does not see HQ refit</small>"] -. refused .-> mira
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class mira strong
+    class ada,rhea good
+    class leo bad
+```
+
+- A seat inside the organization reads a seat outside it in two cases:
+  - The caller holds `tenancy.seats.manage` or `tenancy.externals.invite` at some unit.
+  - The outside seat is or was a member of a resource that the caller sees. The resources are those of Membership whose members are
+    seats, such as a project with a crew.
+- `SeatService.ListAsync` and `ByIdAsync` leave the other outside seats out. `OverviewAsync` refuses them with
+  `Tenancy.Seat.NotFound`.
+- `ITenancyQueries.Seats()` returns outside seats only to a caller with one of the two permissions.
+- System work reads every seat.
+- On Postgres, a restrictive policy holds the same rows back
+  ([Outside seats that follow the resources](postgres.md#outside-seats-that-follow-the-resources)).
 
 ## How a new id is made
 

@@ -213,7 +213,7 @@ public sealed partial class ShopSeat
   **catalogue**.
 - A permission held at a unit holds for every unit below it. A grant counts from its start to its end, compared
   when the question is asked: nothing is written when one runs out.
-- **Kinds of seat.** Every seat has a kind, set when it is added and never changed. Each kind is inside the
+- **Kinds of seat.** Every seat has a kind, set when it is added. Each kind is inside the
   organization or outside it. A seat inside is placed at units and holds roles there. A seat outside (a client's
   site manager, say) is placed nowhere and holds no role of the organization; `PlaceAsync` refuses it with
   `Tenancy.Seat.OutsideOrganization`. An application that declares no kinds has one, `member`, inside. Declare them
@@ -236,7 +236,10 @@ public sealed partial class ShopSeat
   in `db.Tenancy()` and, on Postgres, through restrictive policies no rule of yours widens. It also reads the seats of
   its fellow members on the resources it is a member of, without their placements and grants: Membership's join marks
   each such resource `[TenancyFellowSeats]`, Tenancy's services ask `ISeatFellows`, and on Postgres `fellow_seats()`
-  widens the seats policy. A handler reads the
+  widens the seats policy. With `OutsideSeatsFollowResources: true` (off by default), a seat inside the organization reads an outside
+  seat only on a resource that it sees, or with `tenancy.seats.manage` or `tenancy.externals.invite` at some unit.
+  `seats.ChangeKindAsync(seat, HarborSeatKinds.Contractor, ct)` gives an outside seat another kind outside the organization. Only system
+  work may call it, and any other change is `Tenancy.Seat.Kind-Fixed`. A handler reads the
   caller's kind from `access.CurrentTenant.SeatKind` and `access.CurrentTenant.InOrganization`; a row rule asks
   `user.IsInOrganization()` or `user.SeatKind()`. The seats and invitations tables get `Kind` and `InOrganization`:
   add a migration that gives the rows stored before the default kind and `InOrganization` true.

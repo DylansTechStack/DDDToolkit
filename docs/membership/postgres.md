@@ -9,9 +9,9 @@ Read this page when the database checks every row as the caller, with row level 
 functions your row access rules call, the lock on the member rows and the owner column, and the start-up check. The
 tutorial sets this up in [steps 3 to 5](tutorial.md#step-3-where-it-is-stored).
 
-## The six functions
+## The seven functions
 
-`DTS.Membership.Postgres` writes six functions per resource, and one more for each of two settings
+`DTS.Membership.Postgres` writes seven functions per resource, and one more for each of two settings
 ([`managersWriteMembers`](#managers-write-the-members-without-a-change-rule) and
 [`MembersComeFromHere`](#members-from-a-place)). The package writes the functions from the same rules that the access
 manager and `WhereIHold` read in C#. For `documents`:
@@ -23,6 +23,7 @@ manager and `WhereIHold` read in C#. For `documents`:
 | `documents_i_see` | the ids of the resources the caller sees: as a member, as the owner from the moment the row names the caller, or from above, from each place reached | `ResourceAccessSet.Seen` |
 | `documents_where_i_hold` | for a permission, the ids of the resources the caller holds it on: as a member, as the owner, or from above, from each place reached | `ResourceAccessSet.HeldOn` |
 | `documents_fellow_members` | the member ids of the current members of every resource the caller is a member of now, the caller included | `ResourceAccessSet.FellowMembers` |
+| `documents_outside_members` | the member ids of the members from outside the organization of every resource the caller sees, also of a member whose period has ended | `ResourceAccessSet.OutsideMembers`, which only a package asks |
 | `documents_hold` | for a permission, a resource id and a moment, one row when the caller sees the resource: its version, whether the caller holds the permission as a member and from above, and until when | `HoldAsync` in C#, see [The check of one resource](#the-check-of-one-resource) |
 
 - **Your [row access rules](../row-level-security.md#row-access-rules-written-in-c) decide what a caller reads and

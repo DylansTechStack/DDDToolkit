@@ -64,7 +64,8 @@ public sealed record ResourceAccessAnswer(Type Key, ResourceAccessSet Set)
             ResourceAccessSet.Seen => "seen",
             ResourceAccessSet.HeldOn => "held_on",
             ResourceAccessSet.FellowMembers => "fellow_members",
-            _ => throw new ArgumentOutOfRangeException(nameof(set), set, "A resource access set is Seen, HeldOn or FellowMembers."),
+            ResourceAccessSet.OutsideMembers => "outside_members",
+            _ => throw new ArgumentOutOfRangeException(nameof(set), set, "A resource access set is Seen, HeldOn, FellowMembers or OutsideMembers."),
         };
     }
 
@@ -91,6 +92,7 @@ public sealed record ResourceAccessAnswer(Type Key, ResourceAccessSet Set)
         {
             "held_on" => $"the resources the caller holds a permission on, by the id {key}",
             "fellow_members" => $"the members of the resources the caller is a member of, by the id {key}",
+            "outside_members" => $"the members from outside the organization of the resources the caller sees, by the id {key}",
             _ => $"the resources the caller sees, by the id {key}",
         };
     }
