@@ -810,6 +810,9 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
   `Company` on the `ClientDraft`.
   `CompareWithRegisterAsync` lists the equal values after an edit in a form.
   `Client.Register` holds the date of the lookup and the values that still come from the register.
+- A class `Client` that keeps the address in another property or in a customizable field overrides `RegisterAddress` (the default is
+  `BillingAddress`) and `StoreRegisterAddress(address)`. Call `RegisterAddressChanged(before, after)` when a person changes the
+  address.
 - `DeactivateAsync` sets `IsActive` of a client to `false`. Only a merge deletes a client.
 - A tenant can keep a list of types, such as Customer and Supplier. `IClientTypeService.CreateAsync(name, ct)` adds one, and
   `IClientService.ChangeTypesAsync(client, keys, ct)` replaces the types of a client. A client stores the keys.

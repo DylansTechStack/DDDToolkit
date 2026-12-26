@@ -13,7 +13,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Changed
 
 - The Extensibility pages and the agent skill describe `[Extensible]` on a child entity and `FieldFunctions.City`. The Clients page describes
-  `RegisterAddress`, `StoreRegisterAddress` and `RegisterAddressChanged`. They come out with the next release of DTS Pro.
+  `RegisterAddress`, `StoreRegisterAddress` and `RegisterAddressChanged`. These additions to the packages come out with DTS Pro 0.89.0.
 
 ## [0.88.0] - 2026-12-26
 

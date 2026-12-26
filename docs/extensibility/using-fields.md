@@ -140,8 +140,10 @@ var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("b
 
 ### Fields of a child entity
 
-A child entity, such as a task of a work order, can have fields of its own. Declare it with `[Entity<Guid>]` and
-`[Extensible("Works.Task")]`. The tenant then has a separate list of fields for the tasks.
+A child entity, such as a task of a work order, can have customizable fields. Declare the class `WorkTask` with `[Entity<Guid>]`
+and `[Extensible("Works.Task")]`. The tenant then has a separate list of fields for the tasks.
+
+**Works.Domain/WorkTask.cs**
 
 ```csharp
 [Entity<Guid>]
@@ -152,8 +154,8 @@ public sealed partial class WorkTask;
 - A child entity raises no domain event. The method of the work order that calls `ChangeFields` of the task raises the event of
   the change.
 - `[Extensible]` also works on a class of an entity template, such as `[ClientContact<ClientContactId>]` of Clients.
-- Map the tasks with `OwnsMany` in the context, with one mapping per class. `DeleteAsync<WorkTask>` reads the tasks through the
-  work orders, so the query filters of `WorkOrder` hold for this check.
+- Map the tasks with `OwnsMany` in the context, with one mapping per class. `DeleteAsync<WorkTask>` looks for values
+  of the field in the tasks of the work orders. The query filters of `WorkOrder` apply to this query.
 
 ### Who filled in a value
 
