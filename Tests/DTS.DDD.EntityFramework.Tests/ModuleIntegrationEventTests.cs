@@ -1,3 +1,4 @@
+using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Inbox;
 using DTS.DDD.EntityFramework.Integration;
 using DTS.DDD.EntityFramework.Options;
@@ -26,7 +27,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
 
     private static Shelf NewShelf(string name = "Fiction") => new(ShelfId.CreateUnique(), name, UserId.CreateUnique(), CatId.CreateUnique(), null);
 
-    private TestHost CreateHost(Action<ModuleIntegrationEvents<LibraryContext>>? handlers = null, Action<OutboxOptions>? outbox = null, Action<IServiceCollection>? services = null)
+    private TestHost CreateHost(Action<ModuleIntegrationEvents<LibraryContext>>? handlers = null, Action<OutboxOptions>? outbox = null, Action<IServiceCollection>? services = null, Action<DDDEntityFrameworkOptions>? configure = null)
         => new(
             _db,
             options =>
@@ -41,6 +42,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
                     o.SendInProcess();
                     outbox?.Invoke(o);
                 });
+                configure?.Invoke(options);
             },
             dispatchThroughRecorder: false,
             collection =>
@@ -251,6 +253,46 @@ public sealed class ModuleIntegrationEventTests : IDisposable
 
         processed.Should().Be(1);
         seen.States.Should().Equal([EntityState.Unchanged], "the handler saves as the scoped system role, which may hold no UPDATE privilege on the outbox table");
+        var row = Row();
+        row.Attempts.Should().Be(1);
+        row.ProcessedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task The_save_of_a_handler_does_not_change_the_outbox_row_after_an_in_process_dispatch_under_an_explicit_current_user()
+    {
+        var seen = new OutboxRowStates();
+        using var host = CreateHost(
+            module => module.Around(IntegrationEventScopes.SystemBypassingRowAccess).Handle<ShelfOpenedV3, OutboxRowWatcher>(),
+            outbox => outbox.AlsoDispatchInProcess = true,
+            collection => collection.AddSingleton(seen).RequireExplicitCurrentUser(),
+            options => options.DispatchInProcess((_, _, _) => Task.CompletedTask));
+        await SaveShelfAsync(host);
+
+        var processed = await ProcessAsync(host);
+
+        processed.Should().Be(1);
+        seen.States.Should().Equal([EntityState.Unchanged], "the processor looks for changes of the in-process dispatch, and that must not leave Attempts marked as modified");
+        var row = Row();
+        row.Attempts.Should().Be(1);
+        row.ProcessedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task The_save_of_a_handler_does_not_change_the_outbox_row_after_an_in_process_handler_saved_through_the_context()
+    {
+        var seen = new OutboxRowStates();
+        using var host = CreateHost(
+            module => module.Handle<ShelfOpenedV3, OutboxRowWatcher>(),
+            outbox => outbox.AlsoDispatchInProcess = true,
+            collection => collection.AddSingleton(seen),
+            options => options.DispatchInProcess((services, _, cancellationToken) => services.GetRequiredService<LibraryContext>().SaveChangesAsync(cancellationToken)));
+        await SaveShelfAsync(host);
+
+        var processed = await ProcessAsync(host);
+
+        processed.Should().Be(1);
+        seen.States.Should().Equal([EntityState.Unchanged], "the in-process handler saved Attempts, and the sinks must not write the row again");
         var row = Row();
         row.Attempts.Should().Be(1);
         row.ProcessedAt.Should().NotBeNull();
