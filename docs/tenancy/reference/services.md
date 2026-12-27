@@ -7929,7 +7929,7 @@ public interface ITenancyClient<TSeatId, TUnitId, TRoleId> : ITenancyRoleClient<
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Reads the shape, the roles, the permissions and the units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
+Reads the shape, the roles, the permissions, the seats and the units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
 
 ```csharp
 public sealed class OpenWorkshopHandler(IWorkshopRepository workshops, TenancyClient tenancy)
@@ -7965,6 +7965,7 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 | [`FindUnitAsync(TUnitId, CancellationToken)`](#findunitasynctunitid-cancellationtoken) | The unit `unit`, archived or not, or `null` when the current tenant has no such unit. |
 | [`IsActiveUnitAsync(TUnitId, CancellationToken)`](#isactiveunitasynctunitid-cancellationtoken) | Whether `unit` is an active unit of the current tenant. |
 | [`ListActiveUnitsAsync(CancellationToken)`](#listactiveunitsasynccancellationtoken) | The active units of the current tenant, in the order of their ids. |
+| [`IsActiveSeatAsync(TSeatId, CancellationToken)`](#isactiveseatasynctseatid-cancellationtoken) | Whether `seat` is an active seat of the current tenant. |
 | [`HoldsAtAsync(string, TUnitId, CancellationToken)`](#holdsatasyncstring-tunitid-cancellationtoken) | Whether the caller holds `permission` now at `unit` or at a unit above it. |
 | [`ListUnitsWhereIHoldAsync(string, CancellationToken)`](#listunitswhereiholdasyncstring-cancellationtoken) | The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. |
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant. |
@@ -8048,6 +8049,30 @@ The active units of the current tenant, in the order of their ids.
 **Parameters**
 
 - `cancellationToken`: Cancels the read.
+
+#### `IsActiveSeatAsync(TSeatId, CancellationToken)`
+
+```csharp
+Task<bool> IsActiveSeatAsync(TSeatId seat, CancellationToken cancellationToken)
+```
+
+Whether `seat` is an active seat of the current tenant. The method also returns `true` for an active seat that the caller cannot list, as `SeatToAdmitAsync` does. The method returns `false` for a seat of another tenant and for an unknown id.
+
+**Parameters**
+
+- `seat`: The id of the seat.
+- `cancellationToken`: Cancels the read.
+
+**Example**
+
+A module that gives a task to a seat:
+
+```csharp
+if (!await tenancy.IsActiveSeatAsync(command.Assignee, cancellationToken))
+{
+    return new AssigneeNotActive();
+}
+```
 
 #### `HoldsAtAsync(string, TUnitId, CancellationToken)`
 
