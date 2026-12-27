@@ -100,7 +100,8 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   `AddTenancyReadFunctions` on Postgres) and nothing else of Tenancy's. Its rows carry access facts: ids,
   keys, periods and statuses, and no name. So the module answers ids (`unitId`, `seatId`, `roleId`), and what
   a seat, a unit or a role is called is asked of Tenancy's directory by id (`SeatsByIdAsync`,
-  `UnitsByIdAsync`, `RolesByIdAsync`), by whoever shows it. Never map a type of the module's own onto one of
+  `UnitsByIdAsync`, `RolesByIdAsync`), by whoever shows it. A module that sends the name of a role to a reader outside the
+  tenant, such as in an integration event, reads the name with `TenancyClient.RoleNamesByIdAsync`. Never map a type of the module's own onto one of
   Tenancy's tables to read a name; `TenancyModel.ReadsBeyondAccessFacts(model)` in a test finds it.
 - `DDD_Module` names the generated code and declares the project's module: the build writes
   `[assembly: Module("Ordering")]` from it, below. In a test project, and in one that sets

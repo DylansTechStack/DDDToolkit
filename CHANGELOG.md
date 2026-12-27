@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The Tenancy pages and the agent skill describe `ITenancyRoleClient.RoleNamesByIdAsync` of the next DTS Pro release.
+
 ### Fixed
 
 - `OutboxProcessor` no longer writes `Attempts` of the outbox row in the save of a module's handler when

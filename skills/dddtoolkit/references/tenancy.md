@@ -263,10 +263,11 @@ public sealed partial class ShopSeat
 - **A handler of another module reads the tenant, roles, seats and units through `TenancyClient`**, the alias of
   `ITenancyClient<...>` that the `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
   `TenantOrNullAsync`, `IsActiveUnitAsync`, `IsActiveSeatAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `FindRoleToAdmitAsync`,
-  `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
+  `RolesByIdAsync`, `RoleNamesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
   `ListGrantsWithPermissionAtAsync` and `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it
   with their start and end. The methods return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records
-  without names. `FindRoleToAdmitAsync(role, ct)` returns one active role by its id, also to a seat outside the organization while
+  without names. `RoleNamesByIdAsync(roles, ct)` returns the names of roles by their id, for a name that the module sends to a
+  reader outside the tenant, such as in an integration event. `FindRoleToAdmitAsync(role, ct)` returns one active role by its id, also to a seat outside the organization while
   `NarrowOutsideSeats` is on. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
   caller who is nobody. `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every
   tenant. Use `db.Tenancy()` only inside a query of the module that filters rows on what the caller may see. Keep no copy
@@ -275,7 +276,8 @@ public sealed partial class ShopSeat
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and
   no name. What a unit or a role is called is asked of the services by id (`OrganizationService.UnitsByIdAsync`,
-  `RoleService.ByIdAsync`) by whoever shows it.
+  `RoleService.ByIdAsync`) by whoever shows it. A module that sends the name of a role to a reader outside the tenant reads
+  the name with `TenancyClient.RoleNamesByIdAsync`.
 - **The services' reads return the application's own classes, whole.** `seats.ListAsync(ct)` and
   `seats.ByIdAsync(ids, ct)` return the module's `Seat`s, `organization.ListUnitsAsync(ct)` its units as
   `OrganizationService.UnitInTree` (the unit, its `Path`, its `Depth`), `roles.ListAsync(ct)` and
