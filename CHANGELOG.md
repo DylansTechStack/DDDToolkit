@@ -16,16 +16,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `IAsyncDisposable`, such as a mail renderer, made the scope throw an `InvalidOperationException` after the delivery. The outbox
   logged the error and delivered the next batch after the next poll or the next save.
 
-## [0.89.0] - 2026-12-27
-
-DTS Pro 0.89.0 comes out after this release.
-
 ### Added
 
 - The pages of Search and the agent skill describe the packages `DylansTechStack.Pro.Search` and
   `DylansTechStack.Pro.Search.EntityFramework` of DTS Pro, with `[Searchable]`, `AddSearch<TContext>()` and one GraphQL field per
   module.
 - The diagnostics page has DDD13001 and DDD13002, and the page Start-up checks has `search.queries-translate`.
+
+## [0.89.0] - 2026-12-27
+
+DTS Pro 0.89.0 comes out after this release.
+
+### Added
+
 - `ResourceAccessSet.OutsideMembers` is the set of the members from outside the organization of every resource the caller sees. A package
   that keeps members writes the function for the set, and `PostgresRowAccess` checks that the function takes no arguments.
 - The Tenancy pages and the agent skill describe `ISeatService.ChangeKindAsync` and `ApplicationCatalogue.OutsideSeatsFollowResources`,
