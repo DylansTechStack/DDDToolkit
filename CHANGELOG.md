@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.90.0] - 2026-12-27
+
+DTS Pro 0.90.0 comes out after this release.
+
 ### Fixed
 
 - The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only
