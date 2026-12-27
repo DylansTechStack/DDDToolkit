@@ -168,6 +168,67 @@ public class ValueObjectValidationTests
         ValidationCounter.Runs.Should().Be(before + 2, "the cache is per instance, not per type");
     }
 
+    /// <summary>
+    /// Several threads read each new value object for the first time at the same moment. Each of them gets the right
+    /// verdict, and a thread that gets <see langword="false"/> also gets the failures.
+    /// </summary>
+    [Fact]
+    public void ThreadsThatReadANewValueTogetherAllGetItsVerdict()
+    {
+        const int threads = 4;
+        const int rounds = 20;
+        const int valuesPerRound = 20_000;
+
+        var names = new PersonName[valuesPerRound];
+        var refusedValid = 0;
+        var acceptedInvalid = 0;
+        var withoutFailures = 0;
+
+        // Runs on one thread, before the threads start a round. The even names are valid, the odd names are not.
+        using var barrier = new Barrier(threads, _ =>
+        {
+            for (var i = 0; i < names.Length; i++)
+            {
+                names[i] = new PersonName("Ada", i % 2 == 0 ? "Harbor" : "");
+            }
+        });
+
+        void Read()
+        {
+            for (var round = 0; round < rounds; round++)
+            {
+                barrier.SignalAndWait();
+                for (var i = 0; i < names.Length; i++)
+                {
+                    var isValid = names[i].IsValid;
+                    if (i % 2 == 0)
+                    {
+                        if (!isValid) Interlocked.Increment(ref refusedValid);
+                    }
+                    else if (isValid)
+                    {
+                        Interlocked.Increment(ref acceptedInvalid);
+                    }
+                    else if (names[i].ValidationErrors.Count == 0)
+                    {
+                        Interlocked.Increment(ref withoutFailures);
+                    }
+                }
+
+                // Without this wait, the fastest thread starts the next round and replaces the names that the others read.
+                barrier.SignalAndWait();
+            }
+        }
+
+        var readers = Enumerable.Range(0, threads).Select(_ => new Thread(Read)).ToList();
+        readers.ForEach(reader => reader.Start());
+        readers.ForEach(reader => reader.Join());
+
+        refusedValid.Should().Be(0, "each even name is valid");
+        acceptedInvalid.Should().Be(0, "each odd name has no last name");
+        withoutFailures.Should().Be(0, "an invalid name says why");
+    }
+
     // ---------------------------------------------------------------- MustBeValid
 
     private sealed class PlaceOrderValidator : AbstractValidator<PlaceOrder>
