@@ -90,6 +90,42 @@ public class InternalMembersAreHiddenTests
         sdl.Should().Contain("errors");
     }
 
+    [Fact]
+    public async Task A_class_hides_the_inherited_members_that_it_names()
+    {
+        var executor = await new ServiceCollection()
+            .AddGraphQL()
+            .AddDDDToolkitTypes()
+            .AddQueryType<LanternQuery>()
+            .BuildRequestExecutorAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        var sdl = executor.Schema.ToString();
+
+        TypeBlock(sdl, "type Lantern").Should().Contain("colour").And.NotContain("supplier");
+        TypeBlock(sdl, "type LanternWithSupplier").Should().Contain("colour").And.Contain("supplier");
+        TypeBlock(sdl, "input LanternInput").Should().Contain("colour").And.NotContain("supplier");
+    }
+
+    /// <summary>A class as a package declares it, with a property that not every application uses.</summary>
+    public abstract class LanternTemplate
+    {
+        public string Colour { get; set; } = "green";
+
+        public string? Supplier { get; set; }
+    }
+
+    [Abstractions.Attributes.Internal(nameof(Supplier))]
+    public sealed class Lantern : LanternTemplate;
+
+    public sealed class LanternWithSupplier : LanternTemplate;
+
+    public sealed class LanternQuery
+    {
+        public Lantern Lantern(Lantern like) => like;
+
+        public LanternWithSupplier LanternWithSupplier() => new();
+    }
+
     /// <summary>A query root used without the toolkit's conventions, to show what they remove.</summary>
     public sealed class UnmanagedQuery
     {

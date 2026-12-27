@@ -453,6 +453,9 @@ member from the schema. The interceptor works on object types, input object type
 member can be neither read nor written. Interface types need the same treatment. If a field stays on an interface
 and is removed from an object that implements the interface, the schema is invalid.
 
+`[Internal(nameof(Lantern.Supplier))]` on a class removes a member that the class inherits, such as a property of a package's
+template.
+
 The interceptor hides these members:
 
 - `IsValid`, `IsValidated`, `EnsureValidated` and the FluentValidation integration's `Errors` on value objects.

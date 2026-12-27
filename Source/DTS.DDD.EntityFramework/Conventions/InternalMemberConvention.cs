@@ -8,7 +8,7 @@ namespace DTS.DDD.EntityFramework.Conventions;
 /// <summary>
 /// Keeps members marked <see cref="InternalAttribute"/> out of the model, on entity types and complex
 /// types alike. <c>[Internal]</c> means "auxiliary, never stored or serialized", so a property carrying
-/// it is ignored the same way <c>[NotMapped]</c> would ignore it.
+/// it is ignored the same way <c>[NotMapped]</c> would ignore it. A class can also name its inherited members in the attribute.
 /// </summary>
 public sealed class InternalMemberConvention : IEntityTypeAddedConvention, IComplexPropertyAddedConvention
 {
@@ -24,7 +24,7 @@ public sealed class InternalMemberConvention : IEntityTypeAddedConvention, IComp
     {
         foreach (var property in typeBuilder.Metadata.ClrType.GetRuntimeProperties())
         {
-            if (property.GetCustomAttribute<InternalAttribute>(inherit: true) is null)
+            if (!InternalAttribute.Marks(property, typeBuilder.Metadata.ClrType))
             {
                 continue;
             }
