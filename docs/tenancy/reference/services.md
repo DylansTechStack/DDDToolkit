@@ -1802,6 +1802,8 @@ The interface of `SeatService`, closed over the same classes. Your code takes it
 | [`ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken) | Changes the end of a role a seat holds at a unit, as [`ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids. |
 | [`SuspendAsync(TSeatId, CancellationToken)`](#suspendasynctseatid-cancellationtoken) | Suspends a seat: its grants give it nothing until it is reactivated. |
 | [`SuspendAsync(TSeat, CancellationToken)`](#suspendasynctseat-cancellationtoken) | Suspends a seat, as [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id. |
+| [`ChangeKindAsync(TSeatId, string, CancellationToken)`](#changekindasynctseatid-string-cancellationtoken) | Gives a seat outside the organization another kind outside the organization, for example when a stakeholder starts to work for a contractor. |
+| [`ChangeKindAsync(TSeat, string, CancellationToken)`](#changekindasynctseat-string-cancellationtoken) | Gives a seat another kind, as [`ChangeKindAsync`](#changekindasynctseatid-string-cancellationtoken) does with its id. |
 | [`ChangeLicenceAsync(TSeatId, string, CancellationToken)`](#changelicenceasynctseatid-string-cancellationtoken) | Gives a seat another licence of its kind. |
 | [`ChangeLicenceAsync(TSeat, string, CancellationToken)`](#changelicenceasynctseat-string-cancellationtoken) | Gives a seat another licence, as [`ChangeLicenceAsync`](#changelicenceasynctseatid-string-cancellationtoken) does with its id. |
 | [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken) | Makes a suspended or deactivated seat active again. |
@@ -2288,6 +2290,67 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 tove = await seats.SuspendAsync(tove, cancellationToken);
 ```
 
+#### `ChangeKindAsync(TSeatId, string, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ChangeKindAsync(TSeatId seat, string kind, CancellationToken cancellationToken)
+```
+
+Gives a seat outside the organization another kind outside the organization, for example when a stakeholder starts to work for a contractor. The method writes one row. The seat gets the default licence of the new kind. A member row on a resource keeps the kind from the time that the person became a member, so the roles on those resources stay. A new member row gets the new kind. Only system work in the tenant changes a kind.
+
+**Parameters**
+
+- `seat`: The seat.
+- `kind`: The name of a kind outside the organization in [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue).
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the kind.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Seat.Kind-Fixed` when the old or the new kind is inside the organization, and `Tenancy.Seat.State` for the seat of an open invitation.
+
+**Example**
+
+```csharp
+using var scope = access.BeginSystemIn(tenant);
+var seat = await seats.ChangeKindAsync(tove, HarborSeatKinds.Contractor, cancellationToken);
+```
+
+#### `ChangeKindAsync(TSeat, string, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ChangeKindAsync(TSeat seat, string kind, CancellationToken cancellationToken)
+```
+
+Gives a seat another kind, as [`ChangeKindAsync`](#changekindasynctseatid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `seat`: The seat.
+- `kind`: The name of a kind outside the organization in [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue).
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the kind.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Seat.Kind-Fixed` when the old or the new kind is inside the organization, and `Tenancy.Seat.State` for the seat of an open invitation.
+
+**Example**
+
+```csharp
+var seat = await seats.ChangeKindAsync(tove, HarborSeatKinds.Contractor, cancellationToken);
+```
+
 #### `ChangeLicenceAsync(TSeatId, string, CancellationToken)`
 
 ```csharp
@@ -2769,7 +2832,7 @@ The reads answer seats as the application's own class, whole: the seat with its 
 | Member | Summary |
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
-| [`SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?)`](#seatserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-ienumerableiseatfellowstseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?, IEnumerable<ISeenOutsideSeats<TSeatId>>?)`](#seatserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-ienumerableiseatfellowstseatid-ienumerableiseenoutsideseatstseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`AddAsync(Guid, CancellationToken, TSeatId?, Action<TSeat>?, string?)`](#addasyncguid-cancellationtoken-tseatid-actiontseat-string-1) | Adds a seat for a verified identity, placed nowhere yet, of a kind the catalogue declares. |
 | [`PlaceAsync(TSeatId, TUnitId, bool, CancellationToken)`](#placeasynctseatid-tunitid-bool-cancellationtoken-1) | Places a seat in an active unit. |
 | [`PlaceAsync(TSeat, TUnit, bool, CancellationToken)`](#placeasynctseat-tunit-bool-cancellationtoken-1) | Places a seat in an active unit, as [`ISeatService.PlaceAsync`](#placeasynctseatid-tunitid-bool-cancellationtoken) does with their ids. |
@@ -2785,6 +2848,8 @@ The reads answer seats as the application's own class, whole: the seat with its 
 | [`ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken-1) | Changes the end of a role a seat holds at a unit, as [`ISeatService.ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids. |
 | [`SuspendAsync(TSeatId, CancellationToken)`](#suspendasynctseatid-cancellationtoken-1) | Suspends a seat: its grants give it nothing until it is reactivated. |
 | [`SuspendAsync(TSeat, CancellationToken)`](#suspendasynctseat-cancellationtoken-1) | Suspends a seat, as [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id. |
+| [`ChangeKindAsync(TSeatId, string, CancellationToken)`](#changekindasynctseatid-string-cancellationtoken-1) | Gives a seat outside the organization another kind outside the organization, for example when a stakeholder starts to work for a contractor. |
+| [`ChangeKindAsync(TSeat, string, CancellationToken)`](#changekindasynctseat-string-cancellationtoken-1) | Gives a seat another kind, as [`ISeatService.ChangeKindAsync`](#changekindasynctseatid-string-cancellationtoken) does with its id. |
 | [`ChangeLicenceAsync(TSeatId, string, CancellationToken)`](#changelicenceasynctseatid-string-cancellationtoken-1) | Gives a seat another licence of its kind. |
 | [`ChangeLicenceAsync(TSeat, string, CancellationToken)`](#changelicenceasynctseat-string-cancellationtoken-1) | Gives a seat another licence, as [`ISeatService.ChangeLicenceAsync`](#changelicenceasynctseatid-string-cancellationtoken) does with its id. |
 | [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken-1) | Makes a suspended or deactivated seat active again. |
@@ -2799,14 +2864,15 @@ The reads answer seats as the application's own class, whole: the seat with its 
 | [`PreviewGrantAsync(TRoleId, TUnitId, TSeatId?, DateTimeOffset?, CancellationToken)`](#previewgrantasynctroleid-tunitid-tseatid-datetimeoffset-cancellationtoken-1) | What a grant of `role` at `at` would give, and whether the caller may make it, with nothing written: for the dialog that gives a role, before the caller confirms. |
 | [`HoldersAsync(IReadOnlyCollection<string>, TUnitId?, CancellationToken)`](#holdersasyncireadonlycollectionstring-tunitid-cancellationtoken-1) | Who holds each permission at a unit: the active seats with a right that applies now at the unit or above it, or at the root when `at` is `null`. |
 
-#### `SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?)`
+#### `SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?, IEnumerable<ISeenOutsideSeats<TSeatId>>?)`
 
 ```csharp
 public SeatService(
     ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> repositories,
     TenancyCatalogue catalogue,
     TimeProvider clock,
-    IEnumerable<ISeatFellows<TSeatId>>? fellows = null)
+    IEnumerable<ISeatFellows<TSeatId>>? fellows = null,
+    IEnumerable<ISeenOutsideSeats<TSeatId>>? outside = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -2817,6 +2883,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `catalogue`: The permissions asked for, and which permissions are live.
 - `clock`: What "now" is.
 - `fellows`: The seats a seat outside the organization works with on a resource of another package, one source for each such resource. The reads answer those seats beside the caller's own while the catalogue narrows such seats. None when left out.
+- `outside`: The seats outside the organization on the resources of another package that the caller sees, one source for each such resource. The reads leave out every other seat outside the organization while [`ApplicationCatalogue.OutsideSeatsFollowResources`](catalogue.md#applicationcatalogue) is on. None when left out.
 
 #### `AddAsync(Guid, CancellationToken, TSeatId?, Action<TSeat>?, string?)`
 
@@ -3297,6 +3364,73 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 
 ```csharp
 tove = await seats.SuspendAsync(tove, cancellationToken);
+```
+
+#### `ChangeKindAsync(TSeatId, string, CancellationToken)`
+
+```csharp
+public Task<Result<TSeat>> ChangeKindAsync(
+    TSeatId seat,
+    string kind,
+    CancellationToken cancellationToken)
+```
+
+Gives a seat outside the organization another kind outside the organization, for example when a stakeholder starts to work for a contractor. The method writes one row. The seat gets the default licence of the new kind. A member row on a resource keeps the kind from the time that the person became a member, so the roles on those resources stay. A new member row gets the new kind. Only system work in the tenant changes a kind.
+
+**Parameters**
+
+- `seat`: The seat.
+- `kind`: The name of a kind outside the organization in [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue).
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the kind.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Seat.Kind-Fixed` when the old or the new kind is inside the organization, and `Tenancy.Seat.State` for the seat of an open invitation.
+
+**Example**
+
+```csharp
+using var scope = access.BeginSystemIn(tenant);
+var seat = await seats.ChangeKindAsync(tove, HarborSeatKinds.Contractor, cancellationToken);
+```
+
+#### `ChangeKindAsync(TSeat, string, CancellationToken)`
+
+```csharp
+public Task<Result<TSeat>> ChangeKindAsync(
+    TSeat seat,
+    string kind,
+    CancellationToken cancellationToken)
+```
+
+Gives a seat another kind, as [`ISeatService.ChangeKindAsync`](#changekindasynctseatid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `seat`: The seat.
+- `kind`: The name of a kind outside the organization in [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue).
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the kind.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Seat.Kind-Fixed` when the old or the new kind is inside the organization, and `Tenancy.Seat.State` for the seat of an open invitation.
+
+**Example**
+
+```csharp
+var seat = await seats.ChangeKindAsync(tove, HarborSeatKinds.Contractor, cancellationToken);
 ```
 
 #### `ChangeLicenceAsync(TSeatId, string, CancellationToken)`
@@ -5843,7 +5977,7 @@ The result can hold these refusals:
 - `Tenancy.Seat.Identity-HasSeat`: the person has a deactivated seat and issued the invitation.
 - `Tenancy.Seat.Identity-HasSeat`: the invitation was issued before the seat was deactivated.
 - `Tenancy.Seat.Identity-HasSeat`: the deactivated seat has no value in `DeactivatedAt`.
-- `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
+- `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation, and one of the two kinds is inside the organization.
 - `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
 - `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.
 - `Tenancy.Invitation.Kind-Mismatch`: the kind is now on the other side of the organization.
@@ -6401,7 +6535,7 @@ The result can hold these refusals:
 - `Tenancy.Seat.Identity-HasSeat`: the person has a deactivated seat and issued the invitation.
 - `Tenancy.Seat.Identity-HasSeat`: the invitation was issued before the seat was deactivated.
 - `Tenancy.Seat.Identity-HasSeat`: the deactivated seat has no value in `DeactivatedAt`.
-- `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
+- `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation, and one of the two kinds is inside the organization.
 - `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
 - `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.
 - `Tenancy.Invitation.Kind-Mismatch`: the kind is now on the other side of the organization.

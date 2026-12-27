@@ -360,7 +360,7 @@ public static partial class PostgresRowAccess
 
         if (!Enum.IsDefined(answers.Set))
         {
-            return $"'{answers.Set}' is no set: a resource access set is Seen, HeldOn or FellowMembers";
+            return $"'{answers.Set}' is no set. A resource access set is Seen, HeldOn, FellowMembers or OutsideMembers";
         }
 
         if (!function.Returns.Trim().StartsWith("SETOF ", StringComparison.OrdinalIgnoreCase))
@@ -377,6 +377,11 @@ public static partial class PostgresRowAccess
         if (answers.Set == ResourceAccessSet.FellowMembers)
         {
             return parameters.Count == 0 ? null : $"takes ({function.Parameters}), where the members of the resources the caller is a member of are asked without arguments";
+        }
+
+        if (answers.Set == ResourceAccessSet.OutsideMembers)
+        {
+            return parameters.Count == 0 ? null : $"takes ({function.Parameters}), where the outside members of the resources the caller sees are asked without arguments";
         }
 
         return parameters is [var key] && key.Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1].Equals("text", StringComparison.OrdinalIgnoreCase)

@@ -349,7 +349,8 @@ project roles that each tenant makes from three starter roles.
 
 ### Kinds of seat and fellow members
 
-The generated class implements two more ports, so the two packages share what a seat's kind decides:
+The generated class implements three more ports. The ports give Membership the kind of a seat, and give Tenancy the members of the
+resources:
 
 - **`IMemberKinds<TResourceId, SeatId>`** answers a seat's kind and whether it is inside the organization, from
   Tenancy's read of that one seat. The member service copies both onto the member row
@@ -357,6 +358,9 @@ The generated class implements two more ports, so the two packages share what a 
 - **Tenancy's `ISeatFellows<SeatId>`** forwards to Membership's `IFellowMembers`. It answers the members now of every
   resource the caller is a member of now. Tenancy's `SeatService` reads those seats for a seat outside the organization
   ([What a seat outside the organization reads](../tenancy/postgres.md#what-a-seat-outside-the-organization-reads)).
+- **Tenancy's `ISeenOutsideSeats<SeatId>`** forwards to Membership's `ISeenOutsideMembers`. The port returns the members from
+  outside the organization of every resource the caller sees. `SeatService` calls the port when `OutsideSeatsFollowResources` is on
+  ([Hiding outside seats from colleagues](../tenancy/your-module.md#hiding-outside-seats-from-colleagues)).
 
 The generator also writes a public class of marks per resource, such as `GeneratedBoardMembershipMarks`, which the
 export finds without a line of yours:
@@ -578,7 +582,7 @@ var roles = (await tenancy.ListActiveRolesAsync(cancellationToken)).Where(member
 - **On Postgres**, the export writes Tenancy's contribution (from your `[TenancyCatalogue]`) and each resource's
   contribution together. So a resource's function finds Tenancy's functions in any schema. A function name that
   nothing defines is refused. What a seat reads inside its tenant is your
-  [row access rule](postgres.md#the-six-functions).
+  [row access rule](postgres.md#the-seven-functions).
 
 ## An organization of your own
 

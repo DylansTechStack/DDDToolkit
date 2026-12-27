@@ -2935,6 +2935,37 @@ Succeeds for a caller who holds `permission` on one resource or more, now, and f
 - `permission`: A permission.
 - `cancellationToken`: Cancels the query.
 
+### `ISeenOutsideMembers<TResourceId, TMemberId>`
+
+```csharp
+public interface ISeenOutsideMembers<TResourceId, TMemberId>
+    where TResourceId : struct, IEntityId, IEquatable<TResourceId>
+    where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+```
+
+The people from outside the organization on every resource of one kind that the caller sees. The function `outside_members()` of the resource returns the same ids in the database. A package that keeps seats reads these ids, and then returns only those seats from outside the organization to a colleague.
+
+**Type parameters**
+
+- `TResourceId`: The id of the kind of resource.
+- `TMemberId`: What a member is known by.
+
+| Member | Summary |
+|---|---|
+| [`SeenByCallerAsync(CancellationToken)`](#seenbycallerasynccancellationtoken) | Returns the ids of the members from outside the organization, each once. |
+
+#### `SeenByCallerAsync(CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TMemberId>> SeenByCallerAsync(CancellationToken cancellationToken)
+```
+
+Returns the ids of the members from outside the organization, each once. The list also has a member whose period on the resource has ended, so that a colleague can still read who did the work.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the query.
+
 ## Requirements
 
 Namespace `DTS.Membership.Access`.
@@ -3723,14 +3754,15 @@ public enum ResourceAccessSet
 
 Namespace `DTS.DDD.Abstractions.Attributes`.
 
-One of the questions the access to a resource answers for the caller of the connection, with the ids of the resources it answers yes for, or, for [`FellowMembers`](#resourceaccessset), with the ids of the members it finds. A row access rule asks each through [`ResourceQuestions`](#resourcequestions), by the resource's id.
+One of the questions the access to a resource answers for the caller of the connection, with the ids of the resources it answers yes for, or, for [`FellowMembers`](#resourceaccessset) and [`OutsideMembers`](#resourceaccessset), with the ids of the members it finds. A row access rule asks the first three through [`ResourceQuestions`](#resourcequestions), by the resource's id.
 
 **Remarks**
 
-The package that keeps the resource's access writes the function that answers each, under whatever name it gives it, and says which set the function answers. The Membership package answers all three for a resource with members.
+The package that keeps the resource's access writes the function that answers each, under whatever name it gives it, and says which set the function answers. The Membership package writes the function for all four sets of a resource with members.
 
 | Member | Summary |
 |---|---|
 | `Seen = 0` | The resources the caller sees, asked without arguments: `user.Sees<TKey>()`. A resource with members is seen by its members, by its owner, and, where its rules let a permission held above reach it, by whoever holds the permission that sees it there. |
 | `HeldOn = 1` | The resources the caller holds a permission on, asked with the permission: `user.Holds<TKey>(permission)`. On a resource with members a permission is held through a role, by being a member for the permission that being one gives, by owning the resource, or from above. |
 | `FellowMembers = 2` | The members of every resource the caller is a member of now, the caller among them, asked without arguments: `user.FellowMembers<TKey, TMemberId>()`. Its ids are the members', not the resources': the people on the projects a seat works on, say, which a read rule on the application's seat class asks to let a seat read who it works with. |
+| `OutsideMembers = 3` | The members from outside the organization of every resource the caller sees, asked without arguments. The set also holds a member whose period on the resource has ended. Its ids are the members'. The seats policy of a package that keeps seats calls the function of this set. A row access rule cannot call the function. |

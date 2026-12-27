@@ -98,6 +98,15 @@ class that proves it. The test classes are in the DTS Pro repository, under `Tes
 | With `NarrowOutsideSeats` off, the fellow members are not asked. | `SeatKindManagerTests` | C# |
 | `fellow_seats()` is written from the marks. With no mark it reads no seat. | `FellowSeatsScriptTests` | the export |
 
+## Outside seats that follow the resources
+
+| The packages guarantee | Test class | Runs on |
+|---|---|---|
+| With `OutsideSeatsFollowResources` on, a seat inside the organization reads the outside seats on the resources it sees, and no other. | `SeatKindManagerTests`, `OutsideSeatsFollowResourcesTests` | C#, SQLite, Postgres |
+| A caller with `tenancy.seats.manage` or `tenancy.externals.invite` reads every seat. System work does too. | `SeatKindManagerTests`, `OutsideSeatsFollowResourcesTests` | C#, SQLite, Postgres |
+| A member whose period on the resource has ended stays readable. | `OutsideSeatsFollowResourcesTests` | SQLite, Postgres |
+| The start-up check refuses a database that was written with the other setting. | `OutsideSeatsFollowResourcesTests` | Postgres |
+
 ## Admitting a seat
 
 | The packages guarantee | Test class | Runs on |
