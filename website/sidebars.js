@@ -123,6 +123,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Search',
+          collapsed: false,
+          link: { type: 'doc', id: 'search/overview' },
+          items: [
+            { type: 'doc', id: 'search/overview', label: 'Overview' },
+            { type: 'doc', id: 'search/using-search', label: 'Using Search' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Document conversion',
           collapsed: false,
           link: { type: 'doc', id: 'document-conversion/overview' },

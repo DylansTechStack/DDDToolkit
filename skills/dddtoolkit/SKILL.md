@@ -646,6 +646,38 @@ a trigger or a subscription per type by hand.
 
 Full pages: `realtime/overview` and `realtime/using-realtime`.
 
+## Search
+
+An application with one search box over several modules uses Search of DTS Pro (`DylansTechStack.Pro.Search`). Do not write an index
+table, an event handler that fills it, or an `ILIKE` query by hand.
+
+```csharp
+[AggregateRoot<Guid>]
+[Searchable(nameof(Title), Code = nameof(Reference), Also = ["Address.City"], Within = nameof(ProjectId))]
+public sealed partial class Inspection
+{
+    public bool IsSearchable() => Status != InspectionStatus.Cancelled;      // the generator writes the filter of the query
+}
+
+services.AddSearch<InspectionsContext>(search => search.Rows<Inspection, InspectionSearch>());   // Rows is optional
+
+SearchResult<Inspection, InspectionId> found = await search.SearchAsync<Inspection, InspectionId>(query.Text, cancellationToken);
+```
+
+- `IsSearchable()` holds one expression over mapped properties, constants, enum values and `null`. DDD13002 reports a method call and a
+  computed property. Return `true` to make every record searchable.
+- `ISearchRows<TRecord, TContext>` selects `SearchRow<TRecord>` with a `Subtitle` (the search reads it) and a `Badge` (a key that the
+  client translates).
+- RLS leaves out the records of other callers. The service checks no permission, so put the access attribute on the request.
+- Each module adds one query per class and a root field `[Query] [Shareable] search` that returns `SearchResults` with a field per
+  class, such as `projects(text:)`. The gateway joins the object. Do not write one request that searches every module.
+- The client puts `@defer` on each field, so the hits of a fast module do not wait for a slow module.
+- A hit has `recordId` and no `id`, because a Relay store joins two objects with one `id`. Return the record of `Within` with a
+  type class over `SearchHit<Inspection, InspectionId>`.
+- `SearchOptions` sets `HitsPerType` (3), `CountLimit` (100) and `MinimumLength` (2).
+
+Full pages: `search/overview` and `search/using-search`.
+
 ## Features
 
 An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
@@ -1266,6 +1298,7 @@ this skill:
 | Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` |
 | A Word document to a PDF with Gotenberg (DTS Pro Document conversion) | `document-conversion/overview` |
 | Live screens: changes of aggregates through a subscription and a catch-up field (DTS Pro Realtime) | `realtime/overview`, `realtime/using-realtime` |
+| One search box over several modules (DTS Pro Search) | `search/overview`, `search/using-search` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |

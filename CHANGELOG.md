@@ -10,6 +10,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The pages of Search and the agent skill describe the packages `DylansTechStack.Pro.Search` and
+  `DylansTechStack.Pro.Search.EntityFramework` of DTS Pro, with `[Searchable]`, `AddSearch<TContext>()` and one GraphQL field per
+  module.
+- The diagnostics page has DDD13001 and DDD13002, and the page Start-up checks has `search.queries-translate`.
+
 ### Fixed
 
 - A GraphQL field that returns `Result<BasketId>`, or a `Result` of a list of identifiers, writes the node ids. Before this
