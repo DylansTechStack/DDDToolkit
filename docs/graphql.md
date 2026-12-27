@@ -105,7 +105,7 @@ page use operations:
 public static class OrderQueries
 {
     [Query]
-    public static Task<Order?> GetOrderAsync(OrderId id, [Service] IOrderReads orders, CancellationToken cancellationToken)
+    public static Task<Order?> GetOrderAsync(OrderId id, [Service] IOrderRepository orders, CancellationToken cancellationToken)
         => orders.FindAsync(id, cancellationToken);
 }
 ```

@@ -631,8 +631,12 @@ and "Who may change a seat's columns".
   with the value or the refusal (`Tenancy.Seat.NotFound`; another tenant's key is `Tenancy.Tenant.Mismatch`), so a
   handler returns `await seats.LoadRequiredAsync(id, cancellationToken)`. Do not write these loaders by hand. See
   `docs/tenancy/dataloaders.md`.
-- **A command saves through the repositories port, a query reads through a read port** on a context of its own
-  from a pool, so the queries of one request can run side by side. A query answers data, never an entity.
+- **One repository per aggregate holds the queries and the saves.** The application project declares the interface, such
+  as `IProjectRepository`, and the infrastructure project holds the class. Write no separate class for the queries, such
+  as `ProjectReads`. A command handler loads the aggregate through the repository on the context of the request and saves
+  it. A query handler reads through a DataLoader, and the DataLoader calls the repository. HotChocolate gives each batch
+  of a `[DataLoader]` method a service scope with its own context, so the queries of one request can run side by side. A
+  query answers data, never an entity.
 - **Scenario tests run on the real database, from one fixture.** A scenario class takes the fixture
   (`SampleHosts`) and asks it for its host; it never makes one. The fixture starts Supabase's own images
   through Testcontainers, so the class carries the traits that keep it out of a build without Docker:
