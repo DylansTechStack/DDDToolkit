@@ -57,9 +57,6 @@ public sealed class Failing
     /// <summary>Another request changed the row after this one read it.</summary>
     public string ConcurrencyConflict() => throw new ConcurrencyConflictException(typeof(Failing), "ORD_1");
 
-    /// <summary>The same conflict in a resolver that returns a result, as the handler of a command does.</summary>
-    public Result<string> ConcurrencyConflictResult() => throw new ConcurrencyConflictException(typeof(Failing), "ORD_1");
-
     /// <summary>Fails in a way that has nothing to do with the toolkit.</summary>
     public string Crash() => throw new InvalidOperationException("boom");
 }

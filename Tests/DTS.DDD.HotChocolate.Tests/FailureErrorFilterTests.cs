@@ -5,10 +5,12 @@ using DTS.DDD.HotChocolate.Errors;
 using DTS.DDD.HotChocolate.Tests.Domain;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
 using FluentAssertions;
 using HotChocolate;
 using HotChocolate.Execution;
+using HotChocolate.Types;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DTS.DDD.HotChocolate.Tests;
@@ -174,6 +176,7 @@ public class FailureErrorFilterTests
             .AddGraphQL()
             .AddDDDToolkitErrors()
             .AddQueryType<Failing>()
+            .AddTypeExtension<FailingWithAResult>()
             .BuildRequestExecutorAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var result = await executor.ExecuteAsync(query, TestContext.Current.CancellationToken);
@@ -183,6 +186,13 @@ public class FailureErrorFilterTests
     }
 
     private static JsonElement Extensions(JsonElement error) => error.GetProperty("extensions");
+
+    /// <summary>A resolver that returns a result, which needs the formatter of <c>AddDDDToolkitErrors()</c>.</summary>
+    [ExtendObjectType<Failing>]
+    public sealed class FailingWithAResult
+    {
+        public Result<string> ConcurrencyConflictResult() => throw new ConcurrencyConflictException(typeof(Failing), "ORD_1");
+    }
 
     /// <summary>Stands in for a real localizer: it only has to prove the filter asked it.</summary>
     private sealed class Upper : IFailureLocalizer
