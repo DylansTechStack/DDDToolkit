@@ -12,6 +12,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- System.Text.Json writes a `StorageObject` as the string `"bucket/path"` and reads that string back. Before this change the
+  serializer wrote an object, and reading that object gave a `StorageObject` without a bucket and a path.
 - The Tenancy pages and the agent skill describe `ITenancyRoleClient.RoleNamesByIdAsync` of the next DTS Pro release.
 
 ## [0.92.0] - 2026-12-27
