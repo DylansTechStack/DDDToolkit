@@ -4580,6 +4580,8 @@ by convention. A call to `Ignore()` hides the member in one type class only.
 - Put `[Internal]` on a member that is never stored or serialized.
 - A member that a package's template declares, such as a column of a stored file in DTS Pro, gets the attribute in
   the package. Ask for that change in the package instead of hiding the member in the application.
+- A member of a package's template that only your application does not use gets `[Internal(nameof(Member))]` on your class. See
+  [Hiding members](value-objects.md#hiding-members).
 
 The diagnostic is a warning. A project with `TreatWarningsAsErrors` fails its build on it. See
 [Personal data and bookkeeping are left out](graphql.md#personal-data-and-bookkeeping-are-left-out) for the interceptors that read the attributes.

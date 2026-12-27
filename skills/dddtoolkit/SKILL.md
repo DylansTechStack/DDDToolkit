@@ -536,7 +536,8 @@ return item.Reserve(command.Quantity);                // so does a value
   name does not end in `Query`.
 - Hide a member of an entity from GraphQL with `[Bookkeeping]` (stored) or `[Internal]` (never stored) on the member.
   `descriptor.Field(x => x.Member).Ignore()` in the type class of an entity is DDD00130. A member of a package's
-  template gets the attribute in the package. DTS Pro's Tenancy templates mark `TenantId` `[Bookkeeping]`.
+  template gets the attribute in the package. A class of the application hides an inherited member that it does not use
+  with `[Internal(nameof(BillingAddress))]` on the class, in GraphQL, Entity Framework and JSON. DTS Pro's Tenancy templates mark `TenantId` `[Bookkeeping]`.
 - A `[NodeResolver]` returns the `Result<T>` of its query. `node(id:)` answers `null` with the coded error after a
   failure. Do not write `IsSuccess ? Value : null`, which drops the error.
 - `result.FirstOr(error)` turns a `Result<IReadOnlyList<T>>` or `Result<IEnumerable<T>>` into a `Result<T>`: the first

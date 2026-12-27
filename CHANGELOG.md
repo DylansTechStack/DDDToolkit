@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `[Internal]` on a class names inherited members, for example `[Internal(nameof(Supplier))]`. Entity Framework, the GraphQL schema and
+  the two JSON serializers leave the named members out. An application uses the attribute for a property of a package's template
+  that it does not need. `InternalAttribute.Marks(member, owner)` returns whether a member is internal on a class.
+
 ### Fixed
 
 - The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only

@@ -814,6 +814,16 @@ schema.
 public string CacheKey => $"{FirstName}:{LastName}";
 ```
 
+A package can declare a member that your application does not use, for example a property of a template. Put
+`[Internal]` with the name of the member on your class. The class keeps the member, and the toolkit leaves the member out of
+the Entity Framework mapping, the JSON of value objects, entities and identifiers, and the GraphQL schema. Equality does not
+change.
+
+```csharp
+[Internal(nameof(Supplier))]
+public sealed class Lantern : LanternTemplate;
+```
+
 Use `[Internal]` for anything an outside observer should not see. `[DontCompare]` does less. A `[DontCompare]` member
 stays visible and stored, and only equality ignores it.
 
