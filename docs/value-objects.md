@@ -818,7 +818,7 @@ public string CacheKey => $"{FirstName}:{LastName}";
 ```
 
 A package can declare a member that your application does not use, for example a property of a template. Put
-`[Internal]` with the name of the member on your class. The class keeps the member, and equality does not change. The toolkit
+`[Internal]` with the name of the member on your class. The class keeps the member. Equality does not change. The toolkit
 leaves the member out of these places:
 
 - the Entity Framework mapping
