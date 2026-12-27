@@ -136,6 +136,8 @@ public partial class Order { }
 | [Jobs with Tenancy](docs/jobs/tenancy.md) | `IJobScope<TJob>` for a worker that runs each job in its tenant, and the row access rules of the table `Jobs` on Supabase |
 | [Realtime](docs/realtime/overview.md) | A supporting domain for live screens: a change per save of a `[Realtime]` aggregate, the subscription `nodeChanges` and the catch-up field `changes` |
 | [Live objects and their changes](docs/realtime/using-realtime.md) | `[Realtime]`, the table `Changes`, `AddRealtime<TContext>()`, the source schema `realtime`, the queries of a client and the RLS of the table |
+| [Search](docs/search/overview.md) | A supporting domain for one search box over several modules: `[Searchable]`, `IsSearchable()` and `ISearchService` |
+| [Search records of several modules](docs/search/using-search.md) | `AddSearch<TContext>()`, `ISearchRows`, the GraphQL field `search` per module with `@defer`, the order of the hits and the limits |
 | [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` for a Word document to a PDF, with Gotenberg as the provider |
 | [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
 | [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
@@ -288,6 +290,8 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Realtime.EntityFramework` | The table `Changes` in a context of your own, the recorder, the reader, the outbox observer and the RLS of the table. |
 | `DylansTechStack.Pro.Realtime.HotChocolate` | The subscription `nodeChanges` and the field `changes` of the tenant, in a source schema of the Fusion gateway. |
 | `DylansTechStack.Pro.Realtime.Tenancy` | The tenant of the caller from Tenancy, and the system work in that tenant that reads the table `Changes`. |
+| `DylansTechStack.Pro.Search` | [Search](docs/search/overview.md), a supporting domain: `[Searchable]`, `ISearchService`, the hits and the generator. No database in it. |
+| `DylansTechStack.Pro.Search.EntityFramework` | `AddSearch<TContext>()`, `ISearchRows` and the query of a search on Postgres. |
 | `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` for a Word document to a PDF, through Gotenberg. |
 | `DylansTechStack.Pro.Features` | [Features](docs/features/overview.md), a supporting domain: a catalogue of features, rollout rules, grants, switches and `[RequiresFeature]`. The package contains no database code. |
 | `DylansTechStack.Pro.Features.EntityFramework` | The tables of Features in a context of your own, the store of `FeatureService`, and the table `FeatureCopies` for a module with a copy. |

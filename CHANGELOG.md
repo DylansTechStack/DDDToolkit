@@ -19,12 +19,19 @@ DTS Pro 0.90.0 comes out after this release.
 - `[Internal]` on a class names inherited members, for example `[Internal(nameof(Supplier))]`. Entity Framework, the GraphQL schema and
   the two JSON serializers leave the named members out. An application uses the attribute for a property of a package's template
   that it does not need. `InternalAttribute.Marks(member, owner)` returns whether a member is internal on a class.
+- The pages of Search and the agent skill describe the packages `DylansTechStack.Pro.Search` and
+  `DylansTechStack.Pro.Search.EntityFramework` of DTS Pro, with `[Searchable]`, `AddSearch<TContext>()` and one GraphQL field per
+  module.
+- The diagnostics page has DDD13001 and DDD13002, and the page Start-up checks has `search.queries-translate`.
 
 ### Fixed
 
 - The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only
   `IAsyncDisposable`, such as a mail renderer, made the scope throw an `InvalidOperationException` after the delivery. The outbox
   logged the error and delivered the next batch after the next poll or the next save.
+- `ValueObject.IsValid` gives the right verdict when several threads read a new value object for the first time at the same moment.
+  Before, a thread could read the cached `bool?` while another thread wrote it, and get `false` for a valid value. `EnsureValidated()`
+  and `ToValid()` then threw an `InvalidValueObjectException`. This happened with a value object in a `static` field, for example.
 
 ## [0.89.0] - 2026-12-27
 

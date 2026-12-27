@@ -25,7 +25,7 @@ public class IdentifierNodeIdTests
     [Fact]
     public async Task Fields_arguments_and_input_fields_over_an_identifier_print_as_ID()
     {
-        var schema = (await ExecutorAsync()).Schema.ToString();
+        var schema = await SchemaAsync();
 
         schema.Should().Contain("previous: ID\n");
         schema.Should().Contain("basket(basket: ID!): Basket");
@@ -98,7 +98,7 @@ public class IdentifierNodeIdTests
 
         var data = await DataAsync("{ created createdLater allCreated }");
 
-        (await ExecutorAsync()).Schema.ToString().Should().Contain("created: ID!\n").And.Contain("allCreated: [ID!]!\n");
+        (await SchemaAsync()).Should().Contain("created: ID!\n").And.Contain("allCreated: [ID!]!\n");
         data.GetProperty("created").GetString().Should().Be(first);
         data.GetProperty("createdLater").GetString().Should().Be(second);
         data.GetProperty("allCreated").EnumerateArray().Select(id => id.GetString()).Should().Equal(first, second);
@@ -126,6 +126,10 @@ public class IdentifierNodeIdTests
             .AddType<NodeIdTests.PetType>()
             .AddQueryType<CartQuery>()
             .BuildRequestExecutorAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+    /// <summary>The printed schema with <c>\n</c> at each line end. HotChocolate prints <c>\r\n</c> on Windows.</summary>
+    private static async Task<string> SchemaAsync()
+        => (await ExecutorAsync()).Schema.ToString().ReplaceLineEndings("\n");
 
     private static async Task<string> IdOfAsync(string field)
         => (await DataAsync($"{{ {field} {{ id }} }}")).GetProperty(field).GetProperty("id").GetString()!;

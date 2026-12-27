@@ -1154,3 +1154,13 @@ Write the record kind as the module and the kind, such as `Works.WorkOrder`.
 
 Error, at a class marked `[SuppliedFields<TRecord>]` that the generator cannot read. Make the class static, and public or
 internal. Put the class in the project of `TRecord`, which is marked `[Extensible]`.
+
+## DDD13001
+
+Error, at a class marked `[Searchable]` that the generator of Search cannot write the filter into. Make the class and the types
+around it `partial`, without type parameters. Add `public bool IsSearchable()` with one expression, such as `=> true`.
+
+## DDD13002
+
+Error, at a part of `IsSearchable()` that a query cannot check. Replace a method call, `?.` or a computed property with a
+comparison of mapped properties, such as `Status != CraneStatus.Scrapped`.
