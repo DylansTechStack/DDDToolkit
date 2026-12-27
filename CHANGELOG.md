@@ -10,10 +10,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-### Added
-
-- The Tenancy pages and the agent skill describe `ITenancyRoleClient.RoleNamesByIdAsync` of the next DTS Pro release.
-
 ### Fixed
 
 - `OutboxProcessor` no longer writes `Attempts` of the outbox row in the save of a module's handler when
@@ -21,6 +17,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   in a host with `RequireExplicitCurrentUser()`. The mark also stayed after an in-process handler saved through the same context. Postgres
   refused the save with error 42501 when a module handled its own integration event under the role `ddd_system_in`. The outbox then tried
   the message again.
+
+## [0.93.0] - 2026-12-27
+
+DTS Pro 0.93.0 comes out after this release.
+
+### Added
+
+- The Tenancy pages and the agent skill describe `ITenancyRoleClient.RoleNamesByIdAsync` of DTS Pro 0.93.0.
+
+### Fixed
+
+- System.Text.Json writes a `StorageObject` as the string `"bucket/path"` and reads that string back. Before this change the
+  serializer wrote an object, and reading that object gave a `StorageObject` without a bucket and a path.
 
 ## [0.92.0] - 2026-12-27
 

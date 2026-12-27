@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace DTS.DDD.Storage.Supabase.Tests;
 
 public sealed class StorageObjectTests
@@ -44,4 +46,23 @@ public sealed class StorageObjectTests
     [InlineData(null)]
     public void Text_without_a_bucket_and_a_path_does_not_parse(string? text)
         => StorageObject.TryParse(text, out _).Should().BeFalse();
+
+    [Fact]
+    public void Json_holds_the_bucket_and_the_path_as_one_text()
+    {
+        var files = new Dictionary<string, StorageObject> { ["avatar"] = new("profile-media", "t/s/avatar.png") };
+
+        var json = JsonSerializer.Serialize(files);
+
+        json.Should().Be("""{"avatar":"profile-media/t/s/avatar.png"}""");
+        JsonSerializer.Deserialize<Dictionary<string, StorageObject>>(json).Should().Equal(files);
+    }
+
+    [Theory]
+    [InlineData("\"no-slash\"")]
+    [InlineData("\"bucket/../avatar.png\"")]
+    [InlineData("""{"bucket":"profile-media","path":"avatar.png"}""")]
+    [InlineData("1")]
+    public void Json_that_is_no_storage_object_is_refused(string json)
+        => FluentActions.Invoking(() => JsonSerializer.Deserialize<StorageObject>(json)).Should().Throw<JsonException>();
 }

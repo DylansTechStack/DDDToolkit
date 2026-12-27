@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DTS.DDD.Storage;
 
 /// <summary>
@@ -11,7 +13,9 @@ namespace DTS.DDD.Storage;
 /// <c>..</c>, no backslash and no control character.
 /// </para>
 /// <para><see cref="ToString"/> gives <c>bucket/path</c>, and <see cref="Parse"/> reads that form back.</para>
+/// <para>System.Text.Json writes the same form as a JSON string.</para>
 /// </remarks>
+[JsonConverter(typeof(StorageObjectJsonConverter))]
 public readonly record struct StorageObject
 {
     /// <summary>The longest path, the limit of Supabase Storage. S3 and Azure Blob take longer keys.</summary>
