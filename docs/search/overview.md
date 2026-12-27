@@ -38,7 +38,7 @@ Search checks no permission and has no GraphQL type or route. The request of the
 ## How the pieces connect
 
 The diagram shows the types of Search and the two that an application writes for a class. Purple: the service that searches; green:
-the class of the application and its rows; grey: the interface that the generator adds.
+the class of the application, its rows and the interface that the generator adds.
 
 ```mermaid
 classDiagram
@@ -72,10 +72,8 @@ classDiagram
     SearchRow --> Project : describes
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "ISearchService" strong
-    cssClass "Project,ISearchRows" good
-    cssClass "ISearchable" muted
+    cssClass "Project,ISearchRows,ISearchable" good
 ```
 
 - **`[Searchable]`** marks the class. The sample marks `Project` and `Inspection`.
