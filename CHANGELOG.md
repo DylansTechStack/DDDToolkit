@@ -10,15 +10,22 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-## [0.90.0] - 2026-12-27
+## [0.91.0] - 2026-12-27
 
-DTS Pro 0.90.0 comes out after this release.
+DTS Pro 0.91.0 comes out after this release.
 
 ### Added
 
 - `[Internal]` on a class names inherited members, for example `[Internal(nameof(Supplier))]`. Entity Framework, the GraphQL schema and
   the two JSON serializers leave the named members out. An application uses the attribute for a property of a package's template
   that it does not need. `InternalAttribute.Marks(member, owner)` returns whether a member is internal on a class.
+
+## [0.90.0] - 2026-12-27
+
+DTS Pro 0.90.0 comes out after this release.
+
+### Added
+
 - The pages of Search and the agent skill describe the packages `DylansTechStack.Pro.Search` and
   `DylansTechStack.Pro.Search.EntityFramework` of DTS Pro, with `[Searchable]`, `AddSearch<TContext>()` and one GraphQL field per
   module.
