@@ -16,6 +16,7 @@ the app has to be built with Expo. Leo gets a line on his phone when Ada moves h
 | Calls `IOutboundPolicy`, the [outbound check](../outbound/overview.md), before each message. | Returns the owner of the tokens as the destination on `OutboundChannel.Push`. |
 | Sends at most 100 messages in one request, and retries. | Sets up the Expo project with the credentials of Apple and Google. |
 | Reads the receipts and deletes the tokens of phones that removed the app. | Asks the person for permission, and makes the Android channel. |
+| Encrypts the title and the text for a phone that registered its keys. | Makes the keys on the phone, and decrypts the message in native code of the app. |
 | Puts the id of the notification and the tenant in the message. | Opens the notification when the person taps the message. |
 
 The diagram shows the path of one message (purple: the package; green: your application; grey: the services outside
@@ -139,8 +140,88 @@ public sealed class TaskAssignedText(MailRenderer renderer, IStringLocalizer<Tas
 - The language of the recipient is the current culture, as for `Title`.
 - A text without `RazorNotificationText` sets `ComposedNotification.PublicTitle`.
 
-With `ShowContent = true` the message also holds the title and the text of your `NotificationText`, cut at 200 and 800
+With `ShowContent = true` the message to a phone without keys also holds the title and the text of your `NotificationText`, cut at 200 and 800
 characters.
+
+## Encrypted details for Android
+
+An app on Android can show the title and the text of a notification, while Expo and Google cannot read them. The app makes a pair of
+keys on the phone and registers the public key. `ExpoPushTransport` encrypts the title and the text with that key. Leo sees
+"Repair the crane at North Coast" on his unlocked phone.
+
+The diagram shows which part of a message each service can read (purple: encrypted for the phone; green: the phone has the
+private key; grey: the service reads the public title and the ids).
+
+```mermaid
+flowchart LR
+    transport["<b>ExpoPushTransport</b><br/><small>encrypts title and text</small>"]
+    expo["<b>Expo</b><br/><small>public title and ids</small>"]
+    google["<b>Google</b><br/><small>public title and ids</small>"]
+    phone["<b>Leo's phone</b><br/><small>decrypts title and text</small>"]
+    transport --> expo --> google --> phone
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class transport strong
+    class phone good
+    class expo,google muted
+```
+
+The command takes the keys of the phone as `PushKeys`, and the handler passes them to `RegisterExpoPushTokenAsync`:
+
+**Push/RegisterPhone.cs**
+
+```csharp {2-3,10,12}
+[SignedIn]
+public sealed partial record RegisterPhoneCommand(
+    [Secret] string Token, string InstallId, [Secret] PushKeys? Keys = null) : IResultCommand<bool>;
+
+public sealed class RegisterPhoneHandler(INotificationService notifications, ICurrentUser user)
+    : IResultCommandHandler<RegisterPhoneCommand, bool>
+{
+    public async Task<Result<bool>> Handle(RegisterPhoneCommand command, CancellationToken cancellationToken)
+    {
+        // Without keys the transport sends the message that "What the message holds" describes.
+        var registered = await notifications.RegisterExpoPushTokenAsync(
+            user.Id.ToString(), command.Token, command.InstallId, command.Keys, cancellationToken);
+        return registered.IsSuccess ? true : registered.Error;
+    }
+}
+```
+
+| Value of `PushKeys` | What it is |
+|---|---|
+| `P256dh` | The public key of the phone. The key is an uncompressed point of 65 bytes on the curve P-256, in base64url without padding. |
+| `Auth` | A random secret of 16 bytes, in base64url without padding. |
+
+- Keys of another form get the refusal code `Communication.PushSubscription.Invalid`.
+- A registration without keys removes the keys of the phone.
+- The transport encrypts as Web Push does, with [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291) and the content encoding `aes128gcm`. The field
+  `encrypted` of the message holds the bytes in base64url without padding.
+
+The message to a phone with keys has only `data`:
+
+```json
+{
+  "notificationId": "0197a3c2-5f0e-7c1b-9a55-2f6d0c8e4b11",
+  "tenant": "0197a3c2-1111-7c1b-9a55-2f6d0c8e4b11",
+  "channelId": "default",
+  "publicTitle": "You have a new task",
+  "encrypted": "DGv6ra1nlYgDCS1FRnbzlwAAEABB..."
+}
+```
+
+`encrypted` holds the JSON `{ "title": "...", "text": "..." }`, with a title of at most 200 and a text of at most 400 characters.
+Android shows no notification for a message that has only `data`. The app needs a messaging service in native code that does this:
+
+1. The service decrypts `encrypted` with the private key.
+2. The service shows a notification with the title and the text, on the channel `channelId`.
+3. The notification has a public version with `publicTitle`. Android shows the public version on the lock screen when the person hides
+   sensitive content.
+4. When the service cannot decrypt the message, the service shows `publicTitle`.
+
+Register keys only from an app version that has this service. An older version shows no notification for the message. An app on an
+iPhone registers without keys, because an iPhone needs a title in the message.
 
 ## Errors and retries
 

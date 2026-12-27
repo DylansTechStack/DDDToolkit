@@ -500,7 +500,10 @@ public sealed partial class ShopSeat
   (`DTS.Communication.Expo`) sends the deliveries on `OutboundChannel.Push` to phones. The access token is optional. The
   app sends its token and a random install id each time it opens, and your handler calls
   `RegisterExpoPushTokenAsync(owner, token, installId, ct)` of `INotificationService`. Call
-  `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. A mutation can return the
+  `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. The overload
+  `RegisterExpoPushTokenAsync(owner, token, installId, new PushKeys(p256dh, auth), ct)` takes the keys of an Android phone. The
+  transport then encrypts the title and the text (RFC 8291) and sends a message with only `data`. The app needs native code that decrypts
+  `data.encrypted` and shows the notification. Register an iPhone without keys. A mutation can return the
   `PushSubscription`. Its GraphQL type has `id`, `installId`, `provider`, `createdAt` and `confirmedAt`. These members
   have `[Bookkeeping]`: `Endpoint` (the push token), `EndpointHash`, `Owner`, `P256dh`, `Auth`, `TicketId`, `TicketSentAt`,
   `TicketCheckAt`, `LastSuccessAt`, `LastFailureAt`, `LastStatusCode` and `FailureCount`. The message holds a title, the id of the
