@@ -131,8 +131,8 @@ public class FailureErrorFilterTests
     }
 
     [Theory]
-    [InlineData("loseTheRace")]
-    [InlineData("loseTheRaceWithAResult")]
+    [InlineData("concurrencyConflict")]
+    [InlineData("concurrencyConflictResult")]
     public async Task A_concurrency_conflict_becomes_one_coded_error_of_the_kind_conflict(string field)
     {
         var errors = await ErrorsAsync($"{{ {field} }}");
@@ -148,7 +148,7 @@ public class FailureErrorFilterTests
     [Fact]
     public async Task A_registered_localizer_finds_a_concurrency_conflict_under_its_code()
     {
-        var errors = await ErrorsAsync("{ loseTheRace }", new Upper());
+        var errors = await ErrorsAsync("{ concurrencyConflict }", new Upper());
 
         errors.Should().ContainSingle().Which.GetProperty("message").GetString().Should().Be("LOCALIZED concurrency-conflict");
     }

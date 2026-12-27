@@ -56,6 +56,8 @@ public static class OrderQueries
 - A mutation takes its arguments and answers what it changed, read after the save. It declares nothing
   about errors: with the mutation conventions an `ErrorException` is a `RefusalError` in the payload, and
   a stale version a `ConcurrencyConflictError`. A client sends the version it read as `expectedVersion`.
+- `AddDDDToolkitErrors()` turns a `ConcurrencyConflictException` from a resolver without the mutation conventions, such as
+  a mutation that returns a `Result<T>`, into a GraphQL error with the code `concurrency-conflict` and the kind `CONFLICT`.
 
 ## A field for one schema only
 
