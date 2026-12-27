@@ -8,7 +8,7 @@ The examples add customizable fields to the work orders of Harbor Works, in the 
 
 ## Declaring the classes
 
-The attribute `[Extensible]` gives an aggregate root customizable fields. The argument is the record kind, which is the kind of
+The attribute `[Extensible]` gives an aggregate root or a child entity customizable fields. The argument is the record kind, which is the kind of
 record that a field belongs to. For example, `Works.WorkOrder` is the record kind of the work orders.
 `[OfTenant]` of Tenancy marks the property that holds the tenant of the work order.
 
@@ -137,6 +137,47 @@ var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("b
   [Who filled in a value](#who-filled-in-a-value).
 - `FieldValuesChanged` holds the keys of the changed fields. The event holds no values, because a field can hold personal data.
 - Your class can refuse a change in the partial method `OnChangingFields(FieldValues changed, ref Error? error)`.
+
+### Fields of a child entity
+
+A child entity, such as a task of a work order, can have customizable fields. Declare the class `WorkTask` with `[Entity<Guid>]`
+and `[Extensible("Works.Task")]`. The tenant then has a separate list of fields for the tasks.
+
+**Works.Domain/WorkTask.cs**
+
+```csharp
+[Entity<Guid>]
+[Extensible("Works.Task")]
+public sealed partial class WorkTask;
+```
+
+- A child entity raises no domain event. The method of the work order that calls `ChangeFields` of the task can raise an event
+  of the work order.
+- `[Extensible]` also works on a class of an entity template, such as `[ClientContact<ClientContactId>]` of Clients.
+- `AddDDDToolkitConventions()` maps the tasks to the table `WorkOrderTasks` with a `jsonb` column `Fields`. The context needs no
+  mapping code for the tasks.
+- `DeleteAsync<WorkTask>` looks for values of the field in the tasks of the work orders. The query filters of `WorkOrder` apply
+  to this query.
+- The Tenancy sample has a child entity `Defect` of an inspection with the supplied fields `part`, `repaired` and
+  `address`. The mutation `inspectionDefectAdd` adds a defect.
+
+The diagram shows where the fields and the values of a work order and its tasks are. Purple: the values in the column `Fields`;
+green: the list of fields of the tenant per record kind; grey: the save of the work
+order, which writes the row of the work order and the rows of its tasks.
+
+```mermaid
+flowchart LR
+    orders["<b>Works.WorkOrder</b><br/><small>discipline, berth</small>"] -->|checks| order["<b>WorkOrder.Fields</b><br/><small>berth: B1</small>"]
+    tasks["<b>Works.Task</b><br/><small>depth</small>"] -->|checks| task["<b>WorkTask.Fields</b><br/><small>depth: 4 m</small>"]
+    order --- save["Save of the work order"]
+    task --- save
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class order,task strong
+    class orders,tasks good
+    class save muted
+```
 
 ### Who filled in a value
 
@@ -268,6 +309,9 @@ var sorted = found.Value.OrderByField(schema, FieldKey.Create("berth"));
 - The filters are `Contains`, `Is`, `AtLeast`, `AtMost`, `AnyOf`, `Empty` and `Filled`.
 - A filter works on a field with `IsFilterable`.
 - Only the filters `Empty` and `Filled` work on an address. `OrderByField` returns `Extensibility.Field.NotSortable` for an address.
+- `FieldFunctions.City(order.Fields, "site")` reads the city of an address in a `Where` that also reads other columns, for
+  example a search in the title or the city. A removed field keeps its values, so check the schema for the field first.
+  In the Tenancy sample, `GET /projects/{id}/inspections?defectCity=Rotterdam` returns the inspections with a defect in Rotterdam.
 - Records without a value come last in both directions. An option sorts on its place in the list of the field.
 
 ## GraphQL

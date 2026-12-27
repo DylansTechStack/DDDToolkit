@@ -17,6 +17,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The Tenancy pages and the agent skill describe `ISeatService.ChangeKindAsync` and `ApplicationCatalogue.OutsideSeatsFollowResources`,
   which come out with DTS Pro 0.89.0.
 
+### Changed
+
+- The Extensibility pages and the agent skill describe `[Extensible]` on a child entity and `FieldFunctions.City`. The Clients page describes
+  `RegisterAddress`, `StoreRegisterAddress` and `RegisterAddressChanged`. These additions to the packages come out with DTS Pro 0.89.0.
+
 ### Fixed
 
 - A GraphQL field that returns `Result<BasketId>`, or a `Result` of a list of identifiers, writes the node ids. Before this
