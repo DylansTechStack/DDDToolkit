@@ -276,7 +276,8 @@ public sealed partial class ShopSeat
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and
   no name. What a unit or a role is called is asked of the services by id (`OrganizationService.UnitsByIdAsync`,
-  `RoleService.ByIdAsync`) by whoever shows it.
+  `RoleService.ByIdAsync`) by whoever shows it. A module that sends the name of a role to a reader outside the tenant reads
+  the name with `TenancyClient.RoleNamesByIdAsync`.
 - **The services' reads return the application's own classes, whole.** `seats.ListAsync(ct)` and
   `seats.ByIdAsync(ids, ct)` return the module's `Seat`s, `organization.ListUnitsAsync(ct)` its units as
   `OrganizationService.UnitInTree` (the unit, its `Path`, its `Depth`), `roles.ListAsync(ct)` and
