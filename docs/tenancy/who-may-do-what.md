@@ -22,7 +22,7 @@ subquery of that one SQL statement, so no list is fetched first. `HoldsAtTenantA
 separate statement and return a `bool`. [Queries](reference/queries.md#queries) lists every member.
 
 ```csharp
-internal sealed class ProjectReads(ProjectsContext db) : IProjectReads
+internal sealed class ProjectRepository(ProjectsContext db) : IProjectRepository
 {
     public async Task<IReadOnlyList<ProjectListing>> EditableAsync(CancellationToken cancellationToken)
     {

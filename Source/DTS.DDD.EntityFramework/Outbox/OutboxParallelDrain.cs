@@ -96,7 +96,7 @@ internal sealed class OutboxParallelDrain<TContext>(
     /// </summary>
     private async Task<bool> ClaimAsync(CancellationToken cancellationToken)
     {
-        using var work = Begin();
+        await using var work = Begin();
         var batch = await work.Processor.ClaimBatchAsync(options.BatchSize, cancellationToken).ConfigureAwait(false);
 
         foreach (var message in batch)
@@ -139,7 +139,7 @@ internal sealed class OutboxParallelDrain<TContext>(
 
     private async Task<DeliveryCount> DeliverAsync(ClaimedMessage message, CancellationToken cancellationToken)
     {
-        using var work = Begin();
+        await using var work = Begin();
         return await work.Processor.DeliverClaimedAsync([message], cancellationToken).ConfigureAwait(false);
     }
 
@@ -163,7 +163,7 @@ internal sealed class OutboxParallelDrain<TContext>(
         ClaimedMessage[] held = [.. _queues.Values.SelectMany(queue => queue)];
         if (held.Length > 0)
         {
-            using var work = Begin();
+            await using var work = Begin();
             await work.Processor.ReleaseAsync(held).ConfigureAwait(false);
         }
     }
@@ -174,17 +174,17 @@ internal sealed class OutboxParallelDrain<TContext>(
     /// </summary>
     private Work Begin()
     {
-        var scope = scopeFactory.CreateScope();
+        var scope = scopeFactory.CreateAsyncScope();
         var bookkeeping = ToolkitWork.BeginBookkeeping(ToolkitWork.Required(scope.ServiceProvider));
         return new Work(scope, bookkeeping, scope.ServiceProvider.GetRequiredService<OutboxProcessor<TContext>>());
     }
 
-    private sealed record Work(IServiceScope Scope, IDisposable? Bookkeeping, OutboxProcessor<TContext> Processor) : IDisposable
+    private sealed record Work(AsyncServiceScope Scope, IDisposable? Bookkeeping, OutboxProcessor<TContext> Processor) : IAsyncDisposable
     {
-        public void Dispose()
+        public ValueTask DisposeAsync()
         {
             Bookkeeping?.Dispose();
-            Scope.Dispose();
+            return Scope.DisposeAsync();
         }
     }
 }
