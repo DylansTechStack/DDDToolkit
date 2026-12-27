@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The phone push page and the agent skill describe encrypted details with `PushKeys`, which come out with DTS Pro 0.90.0.
+
 ### Fixed
 
 - The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only
@@ -26,7 +30,6 @@ DTS Pro 0.89.0 comes out after this release.
   that keeps members writes the function for the set, and `PostgresRowAccess` checks that the function takes no arguments.
 - The Tenancy pages and the agent skill describe `ISeatService.ChangeKindAsync` and `ApplicationCatalogue.OutsideSeatsFollowResources`,
   which come out with DTS Pro 0.89.0.
-- The phone push page and the agent skill describe encrypted details with `PushKeys`, which come out with DTS Pro 0.89.0.
 
 ### Changed
 
