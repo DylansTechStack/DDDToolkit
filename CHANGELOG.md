@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only
+  `IAsyncDisposable`, such as a mail renderer, made the scope throw an `InvalidOperationException` after the delivery. The outbox
+  logged the error and delivered the next batch after the next poll or the next save.
+
 ## [0.89.0] - 2026-12-27
 
 DTS Pro 0.89.0 comes out after this release.
