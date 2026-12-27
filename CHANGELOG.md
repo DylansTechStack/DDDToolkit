@@ -12,9 +12,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Fixed
 
+<<<<<<< Updated upstream
 - A GraphQL field that returns `Result<BasketId>`, or a `Result` of a list of identifiers, writes the node ids. Before this
   version the field gave an error for each success, and an error without the refusal code for a failure. The cause was the order of the
   formatters of `AddDDDToolkitErrors()` and `AddDDDToolkitNodeIds()`.
+=======
+- `AddDDDToolkitErrors()` turns a `ConcurrencyConflictException` into a GraphQL error with the code `concurrency-conflict` and
+  the kind `CONFLICT`. Before, a mutation without the mutation conventions, such as a mutation that returns a `Result<T>`,
+  returned "Unexpected Execution Error" without a code when another request changed the row first.
+>>>>>>> Stashed changes
 
 ## [0.88.0] - 2026-12-26
 

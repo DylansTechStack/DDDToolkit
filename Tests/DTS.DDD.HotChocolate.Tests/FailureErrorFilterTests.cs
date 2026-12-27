@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.HotChocolate.Errors;
 using DTS.DDD.HotChocolate.Tests.Domain;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;
@@ -127,6 +128,29 @@ public class FailureErrorFilterTests
         errors.SelectMany(e => Extensions(e).TryGetProperty("failures", out var failures) ? failures.EnumerateArray().ToList() : new List<JsonElement>())
             .Select(failure => failure.GetProperty("message").GetString())
             .Should().HaveCount(2).And.OnlyContain(message => message!.StartsWith("LOCALIZED "));
+    }
+
+    [Theory]
+    [InlineData("loseTheRace")]
+    [InlineData("loseTheRaceWithAResult")]
+    public async Task A_concurrency_conflict_becomes_one_coded_error_of_the_kind_conflict(string field)
+    {
+        var errors = await ErrorsAsync($"{{ {field} }}");
+
+        var error = errors.Should().ContainSingle().Which;
+        error.GetProperty("message").GetString().Should().Be("The Failing 'ORD_1' was modified by another operation since it was loaded.");
+        Extensions(error).GetProperty("code").GetString().Should().Be(ConcurrencyConflictError.ConcurrencyConflict);
+        Extensions(error).GetProperty("kind").GetString().Should().Be("CONFLICT");
+        Extensions(error).GetProperty("arguments").EnumerateObject().Should().BeEmpty();
+        error.GetProperty("path")[0].GetString().Should().Be(field);
+    }
+
+    [Fact]
+    public async Task A_registered_localizer_finds_a_concurrency_conflict_under_its_code()
+    {
+        var errors = await ErrorsAsync("{ loseTheRace }", new Upper());
+
+        errors.Should().ContainSingle().Which.GetProperty("message").GetString().Should().Be("LOCALIZED concurrency-conflict");
     }
 
     [Fact]
