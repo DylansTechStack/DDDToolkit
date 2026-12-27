@@ -634,9 +634,10 @@ and "Who may change a seat's columns".
 - **One repository per aggregate holds the queries and the saves.** The application project declares the interface, such
   as `IProjectRepository`, and the infrastructure project holds the class. Write no separate class for the queries, such
   as `ProjectReads`. A command handler loads the aggregate through the repository on the context of the request and saves
-  it. A query handler reads through a DataLoader, and the DataLoader calls the repository. HotChocolate gives each batch
-  of a `[DataLoader]` method a service scope with its own context, so the queries of one request can run side by side. A
-  query answers data, never an entity.
+  it. In an application with GraphQL, a query handler reads through a DataLoader, and the DataLoader calls the
+  repository. HotChocolate gives each batch of a `[DataLoader]` method a service scope with its own context, so the
+  queries of one request can run side by side. In an application with only REST routes, a query handler calls the
+  repository. The Tenancy sample of DTS Pro still has classes such as `EfProjectReads`. Do not copy that part.
 - **Scenario tests run on the real database, from one fixture.** A scenario class takes the fixture
   (`SampleHosts`) and asks it for its host; it never makes one. The fixture starts Supabase's own images
   through Testcontainers, so the class carries the traits that keep it out of a build without Docker:
