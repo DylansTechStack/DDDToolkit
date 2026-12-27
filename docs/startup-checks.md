@@ -125,6 +125,9 @@ confirms. The entries are grouped by stage.
 - **`features.required-features-declared`** (`FeatureChecks.RequiredFeaturesDeclaredCheck`), from `AddFeatures` and
   `AddFeatureAccess`. Every feature that a request names with `[RequiresFeature]` is declared by a module, and no two
   features have the same key ([Refuse a command](features/using-features.md#refuse-a-command)).
+- **`search.queries-translate`**, from `AddSearch<TContext>()`. The context is on Postgres and maps each name in
+  `[Searchable]`, and Entity Framework can translate the search of each class
+  ([Register the context](search/using-search.md#register-the-context)). The check runs no query.
 - **`membership.permissions-of-other-resources`** (`MembershipEntityFrameworkChecks.PermissionsOfOtherResourcesCheck`),
   from the registration of each resource with members, `Add{Resource}Membership`. Every starter role lists only permissions of other resources whose `Kinds` hold every kind
   of its set. A permission that a role may give is not declared by two other resources with different `Kinds`

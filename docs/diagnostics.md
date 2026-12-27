@@ -140,10 +140,12 @@ problem, and the fix.
 | [DDD11001](#ddd11001) | Error | The kinds a permission lists are kinds of seat, each once |
 | [DDD12001](#ddd12001) | Error | An [Extensible] class can take the fields |
 | [DDD12002](#ddd12002) | Error | A [SuppliedFields] class is static and names an [Extensible] class of its project |
+| [DDD13001](#ddd13001) | Error | A [Searchable] class can take the search filter |
+| [DDD13002](#ddd13002) | Error | IsSearchable() holds only what a query can check |
 
 The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10005 come from Tenancy's generators and analyzers, which
 ship in `DylansTechStack.Pro.Tenancy.Abstractions`. DDD11001 comes from Membership's generators.
-DDD12001 and DDD12002 come from the generator of Extensibility.
+DDD12001 and DDD12002 come from the generator of Extensibility. DDD13001 and DDD13002 come from the generator of Search.
 
 Most of these diagnostics say that a generator could not do what a declaration asks. The others are rules about
 the model. The code they report compiles, reads well, and does something other than what it seems to do. These
@@ -4838,6 +4840,46 @@ reports a class that:
 - is not static, or has type parameters;
 - is private;
 - names a class that is not marked `[Extensible]`, or a class of another project.
+
+## DDD13001
+
+**A [Searchable] class can take the search filter.**
+
+```csharp
+[AggregateRoot<Guid>]
+[Searchable(nameof(Name))]
+public sealed partial class Crane              // DDD13001: no method IsSearchable()
+{
+    public string Name { get; private set; } = string.Empty;
+}
+```
+
+The generator of Search adds `ISearchable<Crane>` to the class and writes `SearchFilter` from the body of `IsSearchable()`.
+DDD13001 reports a class that:
+
+- is not partial, has type parameters, or is inside a type that is not partial;
+- has no method `public bool IsSearchable()`;
+- has an `IsSearchable()` with more than one expression.
+
+Add `public bool IsSearchable() => true;` to make every record searchable.
+
+## DDD13002
+
+**IsSearchable() holds only what a query can check.**
+
+```csharp
+public bool IsScrapped => Status == CraneStatus.Scrapped;
+
+public bool IsSearchable() => !IsScrapped;     // DDD13002: the class computes IsScrapped
+```
+
+The database runs the body of `IsSearchable()` as a filter. The body can hold mapped properties of the class, constants, enum
+values, `null`, comparisons, `&&`, `||` and `!`. DDD13002 reports a method call, `?.` and a property that the class computes.
+Write the comparison in the method:
+
+```csharp
+public bool IsSearchable() => Status != CraneStatus.Scrapped;
+```
 
 ## Building the model fails: the owned type must carry the key part
 
