@@ -8056,7 +8056,7 @@ The active units of the current tenant, in the order of their ids.
 Task<bool> IsActiveSeatAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Whether `seat` is an active seat of the current tenant. The method also returns `true` for an active seat that the caller cannot list, as `SeatToAdmitAsync` does. A seat of another tenant gives `false`.
+Whether `seat` is an active seat of the current tenant. The method also returns `true` for an active seat that the caller cannot list, as `SeatToAdmitAsync` does. The method returns `false` for a seat of another tenant and for an unknown id.
 
 **Parameters**
 
