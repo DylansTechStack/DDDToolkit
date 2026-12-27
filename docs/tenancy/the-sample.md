@@ -17,6 +17,8 @@ part is described. The words are defined in the [overview](overview.md).
     Projects check the permissions on a project, a workshop or a shift, such as `projects.edit` and `projects.workshops.staff`.
   - **Inspections** holds inspections on projects. It calls a Projects contract to check whether the caller may act
     on a project, and reads none of Projects' tables.
+    An inspection has defects. The tenant can change the fields of an inspection and the fields of a defect, see
+    [Fields of a child entity](../extensibility/using-fields.md#fields-of-a-child-entity).
 - REST routes and one GraphQL schema serve the same commands and queries. A Blazor UI calls the API.
 - The database is Postgres as Supabase runs it, with row level security (RLS). The sample supports no other
   database. The host logs in as a role that owns nothing, and every table forces its policies.
