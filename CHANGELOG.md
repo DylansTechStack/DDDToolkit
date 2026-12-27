@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The phone push page and the agent skill describe encrypted details with `PushKeys`, which come out with the release after DTS Pro 0.91.0.
+
 ## [0.91.0] - 2026-12-27
 
 DTS Pro 0.91.0 comes out after this release.
