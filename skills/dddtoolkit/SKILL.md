@@ -774,7 +774,10 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Call `CreateCopiesAsync()` again after a release that adds a record kind. The call makes only the missing copies.
 - Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
   values with `schema.Read(workOrder.Fields)`.
+- `[Extensible]` also works on a child entity, such as `[ClientContact<ClientContactId>]`. `ChangeFields` of a child raises no
+  event. The method of the aggregate root that calls `ChangeFields` of the child can raise an event of the change.
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+  `FieldFunctions.City(order.Fields, "site")` reads the city of an address in a condition with other columns.
 - `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
   the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
 - A field with `FieldType.Address` holds a postal address: `FieldInput.Address(key, new FieldPostalAddress("Quay 4", city: "Rotterdam"))`.
@@ -839,6 +842,9 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
   `Company` on the `ClientDraft`.
   `CompareWithRegisterAsync` lists the equal values after an edit in a form.
   `Client.Register` holds the date of the lookup and the values that still come from the register.
+- A class `Client` that keeps the address in another property or in a customizable field overrides `RegisterAddress` (the default is
+  `BillingAddress`) and `StoreRegisterAddress(address)`. Call `RegisterAddressChanged(before, after)` when a person changes the
+  address.
 - `DeactivateAsync` sets `IsActive` of a client to `false`. Only a merge deletes a client.
 - A tenant can keep a list of types, such as Customer and Supplier. `IClientTypeService.CreateAsync(name, ct)` adds one, and
   `IClientService.ChangeTypesAsync(client, keys, ct)` replaces the types of a client. A client stores the keys.

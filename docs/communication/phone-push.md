@@ -56,7 +56,7 @@ builder.Services.AddExpoPush(expo =>
 |---|---|---|
 | `AccessToken` | The access token of the Expo account. Expo refuses a request without the token when enhanced security for push is on in the Expo project. The token is a secret. | `null` |
 | `ShowContent` | Sends the title and the text of the notification. | `false` |
-| `HiddenTitle` | The title of a message without content, per language. | `New notification` |
+| `HiddenTitle` | The title of a message without content, per language. A type with a `PublicTitle` shows that title. | `New notification` |
 | `ChannelId` | The Android channel. Android shows no message on a channel that the app did not create. | `default` |
 | `Timeout` | The timeout of one request to Expo. | 10 seconds |
 | `RetryAfter` | The wait before the first retry of a request. | 1 second |
@@ -107,7 +107,7 @@ public sealed class RegisterPhoneHandler(INotificationService notifications, ICu
 ## What the message holds
 
 Expo, Apple and Google can read a push message, and the phone shows the message on the lock screen. By default the
-message therefore holds `HiddenTitle` and this data:
+message therefore holds a title without personal data and this data:
 
 ```json
 { "notificationId": "0197a3c2-5f0e-7c1b-9a55-2f6d0c8e4b11", "tenant": "0197a3c2-1111-7c1b-9a55-2f6d0c8e4b11" }
@@ -115,6 +115,29 @@ message therefore holds `HiddenTitle` and this data:
 
 The app reads the notification from your API with this id, as the signed-in person. `tenant` is the `Tenant` that
 `INotificationRecipients` returned, and is absent without a tenant.
+
+### A title per notification type
+
+Without a `PublicTitle` every message shows `HiddenTitle`, such as `New notification`. Override `PublicTitle` in the text of a
+type to say what happened:
+
+**Tasks/TaskAssignedText.cs**
+
+```csharp
+public sealed class TaskAssignedText(MailRenderer renderer, IStringLocalizer<TaskAssignedMail> texts)
+    : RazorNotificationText<TaskAssigned, TaskAssignedMail>(renderer)
+{
+    // Leo sees "Repair the crane at North Coast" in the app.
+    protected override string Title(TaskAssigned model, NotificationToText what) => model.TaskTitle;
+
+    // The phone of Leo shows "You have a new task" on the lock screen.
+    protected override string? PublicTitle => texts["PublicTitle"];
+}
+```
+
+- `PublicTitle` gets no model, so the title holds no fact of the notification.
+- The language of the recipient is the current culture, as for `Title`.
+- A text without `RazorNotificationText` sets `ComposedNotification.PublicTitle`.
 
 With `ShowContent = true` the message also holds the title and the text of your `NotificationText`, cut at 200 and 800
 characters.

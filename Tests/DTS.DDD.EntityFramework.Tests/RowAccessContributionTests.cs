@@ -428,9 +428,10 @@ public sealed class RowAccessContributionTests
     [InlineData(ResourceAccessSet.HeldOn, "", "SETOF uuid", "takes (), where the resources a permission is held on are asked with the permission alone, as text")]
     [InlineData(ResourceAccessSet.HeldOn, "permission text, more text", "SETOF uuid", "takes (permission text, more text), where*")]
     [InlineData(ResourceAccessSet.FellowMembers, "permission text", "SETOF uuid", "takes (permission text), where the members of the resources the caller is a member of are asked without arguments")]
+    [InlineData(ResourceAccessSet.OutsideMembers, "permission text", "SETOF uuid", "takes (permission text), where the outside members of the resources the caller sees are asked without arguments")]
     [InlineData(ResourceAccessSet.HeldOn, "level integer", "SETOF uuid", "takes (level integer), where*")]
     [InlineData(ResourceAccessSet.Seen, "", "boolean", "returns boolean, where a set is answered with the resource's ids, SETOF their type")]
-    [InlineData((ResourceAccessSet)7, "", "SETOF uuid", "'7' is no set: a resource access set is Seen, HeldOn or FellowMembers")]
+    [InlineData((ResourceAccessSet)7, "", "SETOF uuid", "'7' is no set. A resource access set is Seen, HeldOn, FellowMembers or OutsideMembers")]
     public void A_function_that_cannot_answer_the_set_it_says_it_answers_is_refused(ResourceAccessSet set, string parameters, string returns, string problem)
     {
         using var desk = DeskContext.Create();

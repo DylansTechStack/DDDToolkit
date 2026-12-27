@@ -1645,7 +1645,7 @@ Marks a static property of type `Type` that names the id of a resource whose mem
 
 **Remarks**
 
-The join of a package that keeps resources with members, Membership's, writes one for each resource whose members are seats. An application marks nothing itself. Tenancy writes the function `fellow_seats()` from every mark, and widens its restrictive policy on the seats with it while `ApplicationCatalogue.NarrowOutsideSeats` is on.
+The join of a package that keeps resources with members, Membership's, writes one for each resource whose members are seats. An application marks nothing itself. Tenancy writes the function `fellow_seats()` from every mark, and widens its restrictive policy on the seats with it while `ApplicationCatalogue.NarrowOutsideSeats` is on. Tenancy also writes the function `outside_seats_i_see()` from every mark while `ApplicationCatalogue.OutsideSeatsFollowResources` is on.
 
 ### `SeatFellowsFunction`
 
@@ -1710,6 +1710,33 @@ Checks one changed row against the current Tenancy user.
   - `Tenancy.Tenant.Other`: the row belongs to another tenant than the caller's, or the caller is system work outside any tenant.
   - `Tenancy.NotSeated`: the current Tenancy user is nobody, for a reason other than a failed seat lookup.
   - `Tenancy.Seat.Lookup-Failed`: the lookup of the caller's seat threw.
+
+### `OutsideSeatsFunction`
+
+```csharp
+public sealed record OutsideSeatsFunction
+```
+
+Namespace `DTS.Tenancy.Access`.
+
+The function of another package that returns the members from outside the organization of the resources the caller sees, by its name without a schema, such as `projects_outside_members`. The join of that package registers one for each resource whose members are seats. Tenancy's start-up check on Postgres compares the functions that `outside_seats_i_see()` reads in the database with these.
+
+| Member | Summary |
+|---|---|
+| [`OutsideSeatsFunction(string)`](#outsideseatsfunctionstring) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string Name { get; init; }` | The function's name, without its schema. |
+
+#### `OutsideSeatsFunction(string)`
+
+```csharp
+public OutsideSeatsFunction(string Name)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Name`: The function's name, without its schema.
 
 ## Fellow members
 

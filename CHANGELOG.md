@@ -16,6 +16,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `DylansTechStack.Pro.Search.EntityFramework` of DTS Pro, with `[Searchable]`, `AddSearch<TContext>()` and one GraphQL field per
   module.
 - The diagnostics page has DDD13001 and DDD13002, and the page Start-up checks has `search.queries-translate`.
+- `ResourceAccessSet.OutsideMembers` is the set of the members from outside the organization of every resource the caller sees. A package
+  that keeps members writes the function for the set, and `PostgresRowAccess` checks that the function takes no arguments.
+- The Tenancy pages and the agent skill describe `ISeatService.ChangeKindAsync` and `ApplicationCatalogue.OutsideSeatsFollowResources`,
+  which come out with DTS Pro 0.89.0.
+
+### Changed
+
+- The Extensibility pages and the agent skill describe `[Extensible]` on a child entity and `FieldFunctions.City`. The Clients page describes
+  `RegisterAddress`, `StoreRegisterAddress` and `RegisterAddressChanged`. These additions to the packages come out with DTS Pro 0.89.0.
 
 ### Fixed
 

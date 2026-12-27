@@ -613,6 +613,27 @@ public static ApplicationCatalogue Application { get; } = new(SeatKinds: HarborS
   `current_seat_in_organization` in the database with your catalogue. It refuses a database written with other kinds,
   or with the other setting. Export the access files again after you change either.
 
+## Outside seats that follow the resources
+
+With `OutsideSeatsFollowResources: true` on the catalogue, a seat inside the organization reads an outside seat only when that
+seat is or was a member of a resource that the caller sees, or when the caller holds `tenancy.seats.manage` or
+`tenancy.externals.invite`
+([Hiding outside seats from colleagues](your-module.md#hiding-outside-seats-from-colleagues)).
+
+- The export writes the restrictive policy "Colleagues read outside seats through their work" on Seats, for `SELECT`. The policy is
+  restrictive, so a read rule of yours cannot widen it.
+- The policy allows the caller to read these seats:
+  - the seats inside the organization
+  - the seats of the person
+  - every seat, for a caller with `tenancy.seats.manage` or `tenancy.externals.invite`
+  - the seats that `outside_seats_i_see()` returns
+- The export writes `outside_seats_i_see()` from the marks `[TenancyFellowSeats]`. The function reads the function `outside_members` of
+  each resource, for example `projects_outside_members()`, as the caller. It runs once per statement.
+- A read of the seats fails until the access file of each resource has run, so apply the files in one migration step.
+- With the setting off, the export writes neither the policy nor the function.
+- `EnsurePoliciesAreInPlaceAsync` refuses a database that was written with the other setting, and a function that reads other resources
+  than the registered ones.
+
 ## Tenancy's SQL functions
 
 The policies and your rules call these SQL functions:

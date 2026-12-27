@@ -4815,7 +4815,7 @@ public sealed partial class Permit;             // DDD12001: the record kind has
 ```
 
 The generator of [Extensibility](extensibility/overview.md) writes `RecordKind`, `Fields`, `ChangeFields` and
-`ChangeFieldsByModule` into a class marked `[Extensible]`. DDD12001 reports a class that:
+`ChangeFieldsByModule` into an aggregate root or a child entity marked `[Extensible]`. DDD12001 reports a class that:
 
 - is not `partial`, or is nested in a type that is not `partial`;
 - has type parameters;

@@ -404,6 +404,18 @@ flowchart LR
 `Register` of a client has `RetrievedAt`, the moment of the lookup, and `Fields`, the values that come from the register. A
 value leaves `Fields` when it changes. `Register` is `null` when no value is left.
 
+An application can keep the address of a client in another property or in a customizable field of the class `Client`. The class
+`Client` then overrides two members:
+
+- `RegisterAddress` returns the address that `CreateAsync` and `CompareWithRegisterAsync` compare. The default is `BillingAddress`.
+- `StoreRegisterAddress(address)` stores the address that `FillFromRegisterAsync` reads.
+
+Call `RegisterAddressChanged(before, after)` when a person changes the address. The changed parts then leave `Fields` of `Register`.
+
+The client of the Tenancy sample has a `VisitingAddress` next to the billing address. The class overrides `RegisterAddress` and
+`StoreRegisterAddress`. The mutation `clientFillFromRegister` then stores the address of the register as the visiting address. The mutation
+`clientVisitingAddressChange` calls `RegisterAddressChanged`.
+
 The sample has a register with two companies that do not exist, so the sample needs no key.
 
 ## Organizations above and below

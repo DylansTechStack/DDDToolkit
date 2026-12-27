@@ -213,7 +213,7 @@ public sealed partial class ShopSeat
   **catalogue**.
 - A permission held at a unit holds for every unit below it. A grant counts from its start to its end, compared
   when the question is asked: nothing is written when one runs out.
-- **Kinds of seat.** Every seat has a kind, set when it is added and never changed. Each kind is inside the
+- **Kinds of seat.** Every seat has a kind, set when it is added. Each kind is inside the
   organization or outside it. A seat inside is placed at units and holds roles there. A seat outside (a client's
   site manager, say) is placed nowhere and holds no role of the organization; `PlaceAsync` refuses it with
   `Tenancy.Seat.OutsideOrganization`. An application that declares no kinds has one, `member`, inside. Declare them
@@ -236,7 +236,12 @@ public sealed partial class ShopSeat
   in `db.Tenancy()` and, on Postgres, through restrictive policies no rule of yours widens. It also reads the seats of
   its fellow members on the resources it is a member of, without their placements and grants: Membership's join marks
   each such resource `[TenancyFellowSeats]`, Tenancy's services ask `ISeatFellows`, and on Postgres `fellow_seats()`
-  widens the seats policy. A handler reads the
+  widens the seats policy. With `OutsideSeatsFollowResources: true` (off by default), a seat inside the organization reads an outside
+  seat only on a resource that it sees, or with `tenancy.seats.manage` or `tenancy.externals.invite` at some unit.
+  `ResourceAccessSet.OutsideMembers` is the set of the outside members of the resources that the caller sees. The function of the set,
+  such as `projects_outside_members()`, takes no arguments, and a row access rule cannot call the function.
+  `seats.ChangeKindAsync(seat, HarborSeatKinds.Contractor, ct)` gives an outside seat another kind outside the organization. Only system
+  work may call it, and any other change is `Tenancy.Seat.Kind-Fixed`. A handler reads the
   caller's kind from `access.CurrentTenant.SeatKind` and `access.CurrentTenant.InOrganization`; a row rule asks
   `user.IsInOrganization()` or `user.SeatKind()`. The seats and invitations tables get `Kind` and `InOrganization`:
   add a migration that gives the rows stored before the default kind and `InOrganization` true.
@@ -498,8 +503,9 @@ public sealed partial class ShopSeat
   `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. A mutation can return the
   `PushSubscription`. Its GraphQL type has `id`, `installId`, `provider`, `createdAt` and `confirmedAt`. These members
   have `[Bookkeeping]`: `Endpoint` (the push token), `EndpointHash`, `Owner`, `P256dh`, `Auth`, `TicketId`, `TicketSentAt`,
-  `TicketCheckAt`, `LastSuccessAt`, `LastFailureAt`, `LastStatusCode` and `FailureCount`. The message holds `HiddenTitle`, the id of the
-  notification and the tenant. Set `ShowContent` to send the title and the text. With row level security, register a
+  `TicketCheckAt`, `LastSuccessAt`, `LastFailureAt`, `LastStatusCode` and `FailureCount`. The message holds a title, the id of the
+  notification and the tenant. Override `PublicTitle` in a `RazorNotificationText` for a title per type without personal data, such as
+  `You have a new task`. A type without a `PublicTitle` shows `HiddenTitle`. Set `ShowContent` to send the title and the text. With row level security, register a
   phone in `tenancy.BeginSystemIn(tenant, scope: ...)`, because the row can belong to the previous person on the phone. The
   `[RowAccess<PushSubscription>]` rule has `RowOperations.All`, with `RowAccessRoles.SystemIn` for the registration and
   `RowAccessRoles.System` for the receipts in `To`. See `docs/communication/phone-push.md`.

@@ -432,6 +432,8 @@ guest on HQ refit as its client contact.
 - A guest reads its own seat and the seats of its fellow crew members. It reads no unit and no role of the
   organization. It reads the project's inspections, because the Inspections module shows them to whoever sees the
   project.
+- The catalogue has `OutsideSeatsFollowResources: true`. Ada and Rhea read Mira's seat in `GET /tenancy/seats`, because Ada and Rhea manage
+  seats. Leo does not see HQ refit, so the list for Leo has no Mira.
 - Ada invites a guest at a unit with `POST /tenancy/invitations/guests`. Accepting puts the guest on no project.
   Whoever holds `projects.guests.manage` on a project adds the guest there.
 
