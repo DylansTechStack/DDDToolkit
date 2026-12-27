@@ -25,13 +25,13 @@ public abstract record ValueObject : IValueObject
 
     /// <summary>
     /// The verdict that a derived type sets in its constructor, such as the always-valid twin. It is null on every other
-    /// instance, and then <see cref="IsValid"/> runs the rules. Set it only in a constructor: a <c>bool?</c> is two
+    /// instance, and then <see cref="IsValid"/> runs the rules. Set it only in a constructor. A <c>bool?</c> is two
     /// fields, so a thread that reads it during a write can see a verdict of <see langword="false"/>.
     /// </summary>
     protected bool? _isValid = null;
 
     /// <summary>
-    /// The result of the rules: null until validation has run, and empty when the value is valid. This one reference is
+    /// The result of the rules. The field is null until validation has run, and empty when the value is valid. This reference is
     /// also the cached verdict, because a write of a reference is atomic.
     /// </summary>
     private IReadOnlyList<ValidationError>? _validationErrors;
