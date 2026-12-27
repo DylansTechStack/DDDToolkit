@@ -167,21 +167,21 @@ flowchart LR
     class expo,google muted
 ```
 
-The command takes the two values of the phone and passes them as `PushKeys`:
+The command takes the keys of the phone as `PushKeys`, and the handler passes them to `RegisterExpoPushTokenAsync`:
 
 **Push/RegisterPhone.cs**
 
-```csharp {2-3,11-13}
+```csharp {2-3,10,12}
 [SignedIn]
 public sealed partial record RegisterPhoneCommand(
-    [Secret] string Token, string InstallId, PushKeys? Keys = null) : IResultCommand<bool>;
+    [Secret] string Token, string InstallId, [Secret] PushKeys? Keys = null) : IResultCommand<bool>;
 
 public sealed class RegisterPhoneHandler(INotificationService notifications, ICurrentUser user)
     : IResultCommandHandler<RegisterPhoneCommand, bool>
 {
     public async Task<Result<bool>> Handle(RegisterPhoneCommand command, CancellationToken cancellationToken)
     {
-        // Without keys the phone gets a message with the public title only.
+        // Without keys the transport sends the message that "What the message holds" describes.
         var registered = await notifications.RegisterExpoPushTokenAsync(
             user.Id.ToString(), command.Token, command.InstallId, command.Keys, cancellationToken);
         return registered.IsSuccess ? true : registered.Error;
@@ -191,12 +191,12 @@ public sealed class RegisterPhoneHandler(INotificationService notifications, ICu
 
 | Value of `PushKeys` | What it is |
 |---|---|
-| `P256dh` | The public key: an uncompressed point of 65 bytes on the curve P-256, in base64url without padding |
-| `Auth` | A random secret of 16 bytes, in base64url without padding |
+| `P256dh` | The public key of the phone. The key is an uncompressed point of 65 bytes on the curve P-256, in base64url without padding. |
+| `Auth` | A random secret of 16 bytes, in base64url without padding. |
 
 - Keys of another form get the refusal code `Communication.PushSubscription.Invalid`.
 - A registration without keys removes the keys of the phone.
-- The encryption is that of Web Push: [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291) with the content encoding `aes128gcm`. The field
+- The transport encrypts as Web Push does, with [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291) and the content encoding `aes128gcm`. The field
   `encrypted` of the message holds the bytes in base64url without padding.
 
 The message to a phone with keys has only `data`:
