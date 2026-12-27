@@ -37,40 +37,61 @@ Search checks no permission and has no GraphQL type or route. The request of the
 
 ## How the pieces connect
 
-The diagram shows a search for "pier" in the Tenancy sample. Purple: the field `search` that the gateway joins; green: the
-modules and their queries; grey: not part of the packages.
+The diagram shows the types of Search and the two that an application writes for a class. Purple: the service that searches; green:
+the class of the application and its rows; grey: the interface that the generator adds.
 
 ```mermaid
-flowchart LR
-    client["<b>Search box</b><br/><small>types: pier</small>"]
-    search["<b>search</b><br/><small>joined by the gateway</small>"]
-    projects["<b>projects(text)</b><br/><small>module Projects</small>"]
-    inspections["<b>inspections(text)</b><br/><small>module Inspections</small>"]
-    projectTable["<b>Projects</b><br/><small>RLS filters the rows</small>"]
-    inspectionTable["<b>Inspections</b><br/><small>RLS filters the rows</small>"]
-    client --> search
-    search --> projects -->|ISearchService| projectTable
-    search --> inspections -->|ISearchService| inspectionTable
+classDiagram
+    direction LR
+    class ISearchService {
+        SearchAsync(text)
+    }
+    class Project {
+        <<Searchable>>
+        IsSearchable()
+    }
+    class ISearchable~TSelf~
+    class ISearchRows~TRecord, TContext~ {
+        Rows(db)
+    }
+    class SearchRow~TRecord~ {
+        Subtitle, Badge
+    }
+    class SearchResult~TRecord, TId~ {
+        Total
+    }
+    class SearchHit~TRecord, TId~ {
+        RecordId, Title, Code
+        Subtitle, Badge
+    }
+    ISearchService --> Project : searches one class
+    ISearchService --> SearchResult : returns
+    SearchResult --> SearchHit : many hits
+    Project ..|> ISearchable : implements
+    ISearchRows --> SearchRow : one per record
+    SearchRow --> Project : describes
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
-    class search strong
-    class projects,inspections,projectTable,inspectionTable good
-    class client muted
+    cssClass "ISearchService" strong
+    cssClass "Project,ISearchRows" good
+    cssClass "ISearchable" muted
 ```
 
 - **`[Searchable]`** marks the class. The sample marks `Project` and `Inspection`.
-- **`ISearchable<TSelf>`** is the interface that the generator adds to the class. It asks for `IsSearchable()`, so a class
-  without the method does not compile.
-- **`AddSearch<TContext>()`** registers the searchable classes of a module.
+- **`ISearchable<TSelf>`** is the interface that the generator adds to the class, for example `ISearchable<Project>`. The interface
+  declares `IsSearchable()`, so a class without the method does not compile.
+- **`AddSearch<TContext>()`** registers the searchable classes of a module. `Projects.Infrastructure` calls
+  `AddSearch<ProjectsContext>()`.
 - **`ISearchRows<TRecord, TContext>`** adds a context line and a badge to the hits. The sample gives a closed project the badge
   `closed`.
-- **`ISearchService`** searches one class. Each search has a context of its own, so searches run at the same time.
+- **`ISearchService`** searches one class. `SearchProjectsHandler` calls `SearchAsync<Project, ProjectId>`. Each search has a context of
+  its own, so searches run at the same time.
 
 ## The sample
 
 The Tenancy sample of DTS Pro has the GraphQL field `search`. Juno works on the project Pier 7 and types "pier". The field
-`projects` returns Pier 7, and the field `inspections` returns the inspections with that word in the title. Mira does not see
-Pier 7. The same search returns no hit and the count 0 for Mira.
+`projects` returns Pier 7, and the field `inspections` returns the inspections with that word in the title. Tove works
+in South Bay and does not see Pier 7. The same search returns no hit and the count 0 for Tove.
 
 - [Using Search](./using-search.md) has the attribute, the registration, the request and the GraphQL fields.

@@ -49,7 +49,7 @@ public bool IsSearchable() => Status is not CraneStatus.Scrapped && ArchivedAt i
 - [DDD13002](../diagnostics.md#ddd13002) reports a method call or a property that the class computes.
 - [DDD13001](../diagnostics.md#ddd13001) reports a class that is not partial and a class without `IsSearchable()`.
 
-`IsSearchable()` says nothing about the caller. The RLS policies of the table decide which records a caller finds.
+`IsSearchable()` does not read the caller. The RLS policies of the table leave out the records that the caller may not read.
 
 ## Register the context
 

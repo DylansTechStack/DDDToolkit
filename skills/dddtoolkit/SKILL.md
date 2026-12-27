@@ -652,7 +652,7 @@ An application with one search box over several modules uses Search of DTS Pro (
 table, an event handler that fills it, or an `ILIKE` query by hand.
 
 ```csharp
-[AggregateRoot<Guid>]
+[AggregateRoot<InspectionId>]
 [Searchable(nameof(Title), Code = nameof(Reference), Also = ["Address.City"], Within = nameof(ProjectId))]
 public sealed partial class Inspection
 {
@@ -668,7 +668,8 @@ SearchResult<Inspection, InspectionId> found = await search.SearchAsync<Inspecti
   computed property. Return `true` to make every record searchable.
 - `ISearchRows<TRecord, TContext>` selects `SearchRow<TRecord>` with a `Subtitle` (the search reads it) and a `Badge` (a key that the
   client translates).
-- RLS leaves out the records of other callers. The service checks no permission, so put the access attribute on the request.
+- The RLS policies of the table leave out the records that the caller may not read. The service checks no permission, so put the access
+  attribute on the request.
 - Each module adds one query per class and a root field `[Query] [Shareable] search` that returns `SearchResults` with a field per
   class, such as `projects(text:)`. The gateway joins the object. Do not write one request that searches every module.
 - The client puts `@defer` on each field, so the hits of a fast module do not wait for a slow module.
