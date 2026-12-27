@@ -100,7 +100,7 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
         int delivered;
         do
         {
-            // A handler can resolve a service that is only IAsyncDisposable, and Dispose() of its scope throws.
+            // A handler can resolve a service that implements only IAsyncDisposable. Dispose() of the scope throws for such a service.
             await using var scope = _scopeFactory.CreateAsyncScope();
 
             // Begun before the processor is resolved, not only inside it: resolving it takes the context,
