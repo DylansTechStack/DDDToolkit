@@ -260,9 +260,9 @@ public sealed partial class ShopSeat
   `db.Tenancy().UnitsWhereIHold(permission)` is a query, not a list: use it in `Where(project =>
   held.Contains(project.UnitId))` and it becomes a subquery. Do not fetch the units first, and do not ask
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
-- **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of
+- **A handler of another module reads the tenant, roles, seats and units through `TenancyClient`**, the alias of
   `ITenancyClient<...>` that the `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
-  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `FindRoleToAdmitAsync`,
+  `TenantOrNullAsync`, `IsActiveUnitAsync`, `IsActiveSeatAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `FindRoleToAdmitAsync`,
   `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
   `ListGrantsWithPermissionAtAsync` and `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it
   with their start and end. The methods return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records

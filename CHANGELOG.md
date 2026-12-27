@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The Tenancy pages and the agent skill describe `ITenancyClient.IsActiveSeatAsync`, which comes out with the next release of DTS Pro.
+
 ### Fixed
 
 - The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only
