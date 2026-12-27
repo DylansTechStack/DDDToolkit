@@ -10,19 +10,30 @@ public abstract record ValueObject : IValueObject
 {
     /// <summary>True once <see cref="IsValid"/> has been read and the verdict cached.</summary>
     [Internal]
-    public bool IsValidated => _isValid != null;
+    public bool IsValidated => _isValid != null || Volatile.Read(ref _validationErrors) != null;
 
     /// <summary>
     /// Whether the value satisfies its own rules. Computed on first read and cached for the lifetime of
     /// the instance, which is safe because a value object never changes after construction.
+    /// <para>
+    /// Several threads can read a value object at the same time. Two threads that read it first together may each run
+    /// the rules. Both get the same verdict.
+    /// </para>
     /// </summary>
     [Internal]
-    public bool IsValid => _isValid ??= RunValidation();
+    public bool IsValid => _isValid ?? (Volatile.Read(ref _validationErrors) ?? RunValidation()).Count == 0;
 
-    /// <summary>The cached verdict: null until something asks for it.</summary>
+    /// <summary>
+    /// The verdict that a derived type sets in its constructor, such as the always-valid twin. It is null on every other
+    /// instance, and then <see cref="IsValid"/> runs the rules. Set it only in a constructor. A <c>bool?</c> is two
+    /// fields, so a thread that reads it during a write can see a verdict of <see langword="false"/>.
+    /// </summary>
     protected bool? _isValid = null;
 
-    /// <summary>The failures behind the cached verdict: null until validation has run.</summary>
+    /// <summary>
+    /// The result of the rules. The field is null until validation has run, and empty when the value is valid. This reference is
+    /// also the cached verdict, because a write of a reference is atomic.
+    /// </summary>
     private IReadOnlyList<ValidationError>? _validationErrors;
 
     /// <summary>
@@ -44,7 +55,7 @@ public abstract record ValueObject : IValueObject
         get
         {
             _ = IsValid;
-            return _validationErrors ?? [];
+            return Volatile.Read(ref _validationErrors) ?? [];
         }
     }
 
@@ -102,16 +113,15 @@ public abstract record ValueObject : IValueObject
 
     /// <summary>
     /// Runs both halves of the rules once and records the failures. Called only from
-    /// <see cref="IsValid"/>, which caches the verdict.
+    /// <see cref="IsValid"/>.
     /// </summary>
-    private bool RunValidation()
+    private IReadOnlyList<ValidationError> RunValidation()
     {
         var verdict = Validate();
 
         if (verdict && CollectsFailuresOnlyWhenInvalid)
         {
-            _validationErrors = [];
-            return true;
+            return Record([]);
         }
 
         var errors = new ValidationErrorBuilder();
@@ -126,8 +136,13 @@ public abstract record ValueObject : IValueObject
                     .With(ValidationError.ValueObjectArgument, GetType().Name));
         }
 
-        _validationErrors = errors.HasErrors ? errors.ToReadOnlyList() : [];
-        return verdict && !errors.HasErrors;
+        return Record(errors.HasErrors ? errors.ToReadOnlyList() : []);
+    }
+
+    private IReadOnlyList<ValidationError> Record(IReadOnlyList<ValidationError> errors)
+    {
+        Volatile.Write(ref _validationErrors, errors);
+        return errors;
     }
 
     [Internal]

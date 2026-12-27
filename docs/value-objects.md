@@ -193,6 +193,9 @@ creates it is rarely the code that should decide what to do about it. The toolki
 - You can always ask whether a value is valid.
 - The [always-valid twin](#the-always-valid-twin) can only hold a value that passed.
 
+Several threads can read `IsValid` of the same value object, for example of an `EmailAddress` in a `static` field. When two
+threads are the first to read `IsValid` at the same moment, `Validate()` can run in both threads.
+
 `IsValid`, `IsValidated` and `Validate` are marked `[Internal]`, so they stay out of your database tables, your JSON
 and your GraphQL schema.
 
