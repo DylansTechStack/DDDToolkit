@@ -669,7 +669,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         message.Attempts--;
 
         // The in-process dispatch may have marked Attempts as modified, or may have saved the incremented value. Entity
-        // Framework keeps the mark after the value is back, so the original value and the mark are set here.
+        // Framework keeps IsModified when Attempts returns to its original value.
         var attempts = _context.Entry(message).Property(m => m.Attempts);
         attempts.OriginalValue = message.Attempts;
         attempts.IsModified = false;

@@ -272,7 +272,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
         var processed = await ProcessAsync(host);
 
         processed.Should().Be(1);
-        seen.States.Should().Equal([EntityState.Unchanged], "the processor looks for changes of the in-process dispatch, and that must not leave Attempts marked as modified");
+        seen.States.Should().Equal([EntityState.Unchanged], "the in-process dispatch must not leave Attempts marked as modified when the processor looks for its changes");
         var row = Row();
         row.Attempts.Should().Be(1);
         row.ProcessedAt.Should().NotBeNull();

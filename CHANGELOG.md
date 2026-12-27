@@ -13,10 +13,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Fixed
 
 - `OutboxProcessor` no longer writes `Attempts` of the outbox row in the save of a module's handler when
-  `OutboxOptions.AlsoDispatchInProcess` is on. The in-process dispatch ran before the sinks and left `Attempts` marked as modified. This
-  happened in a host with `RequireExplicitCurrentUser()`, and after an in-process handler that saved through the same context. When a
-  module handled its own integration event under the role `ddd_system_in`, Postgres refused that save with error 42501, and the outbox
-  tried the message again.
+  `OutboxOptions.AlsoDispatchInProcess` is on. The in-process dispatch ran before the sinks and left `Attempts` marked as modified
+  in a host with `RequireExplicitCurrentUser()`. The mark also stayed after an in-process handler saved through the same context. Postgres
+  refused the save with error 42501 when a module handled its own integration event under the role `ddd_system_in`. The outbox then tried
+  the message again.
 
 ## [0.92.0] - 2026-12-27
 
