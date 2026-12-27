@@ -29,7 +29,11 @@ public class InternalAttribute : Attribute
     /// <param name="owner">The class whose members are read. The class can be derived from the class that declares the member.</param>
     public static bool Marks(MemberInfo member, Type? owner)
     {
-        ArgumentNullException.ThrowIfNull(member);
+        if (member is null)
+        {
+            throw new ArgumentNullException(nameof(member));
+        }
+
         return member.IsDefined(typeof(InternalAttribute), inherit: true)
             || owner?.GetCustomAttribute<InternalAttribute>(inherit: true)?.Members.Contains(member.Name, StringComparer.Ordinal) == true;
     }
