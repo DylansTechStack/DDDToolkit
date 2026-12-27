@@ -1629,8 +1629,8 @@ units of Harbor Works. Rhea gets North and North Coast.
   generator writes this extension for your ids into the project that holds the context.
   `UnitsWhereIHold(permission)` returns an `IQueryable`. Entity Framework puts it into your own query as a subquery,
   so the database runs one statement.
-- The query needs the context, so it lives in the infrastructure layer. The application layer declares an interface
-  for it, `IUnitReads`, the same way as for a repository.
+- The query needs the context, so it lives in the infrastructure layer. The application layer declares the
+  interface of a repository for it, `IUnitRepository`.
 - Another module can run the same query over its own context, once that context maps Tenancy's read model
   ([Who may do what](who-may-do-what.md)).
 
@@ -1655,13 +1655,13 @@ public sealed class WhereAmIHandler(TenancyAccessManager access) : IQueryHandler
 
 ### What you write
 
-**`Harbor.Tenancy.Application/Units/IUnitReads.cs`**: the interface the application layer uses. It does not mention
+**`Harbor.Tenancy.Application/Units/IUnitRepository.cs`**: the interface the application layer uses. It does not mention
 the database.
 
 ```csharp {3,5,8}
 namespace Harbor.Tenancy.Application.Units;
 
-public interface IUnitReads
+public interface IUnitRepository
 {
     Task<IReadOnlyList<ManageableUnit>> ManageableAsync(CancellationToken cancellationToken);
 }
@@ -1677,14 +1677,14 @@ namespace Harbor.Tenancy.Application.Units.ListManageableUnit;
 [InTenant]
 public sealed record ListManageableUnitQuery : IQuery<IReadOnlyList<ManageableUnit>>, ITenancyRequest;
 
-public sealed class ListManageableUnitHandler(IUnitReads units) : IQueryHandler<ListManageableUnitQuery, IReadOnlyList<ManageableUnit>>
+public sealed class ListManageableUnitHandler(IUnitRepository units) : IQueryHandler<ListManageableUnitQuery, IReadOnlyList<ManageableUnit>>
 {
     public async ValueTask<IReadOnlyList<ManageableUnit>> Handle(ListManageableUnitQuery query, CancellationToken cancellationToken)
         => await units.ManageableAsync(cancellationToken);
 }
 ```
 
-**`Harbor.Tenancy.Infrastructure/Persistence/UnitReads.cs`**: your query, with Tenancy's query inside it.
+**`Harbor.Tenancy.Infrastructure/Persistence/UnitRepository.cs`**: your query, with Tenancy's query inside it.
 
 ```csharp {11,15-16,18-23}
 using DTS.Tenancy.Access;
@@ -1697,7 +1697,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Harbor.Tenancy.Infrastructure.Persistence;
 
-internal sealed class UnitReads(TenancyContext db) : IUnitReads
+internal sealed class UnitRepository(TenancyContext db) : IUnitRepository
 {
     public async Task<IReadOnlyList<ManageableUnit>> ManageableAsync(CancellationToken cancellationToken)
     {
@@ -1714,7 +1714,7 @@ internal sealed class UnitReads(TenancyContext db) : IUnitReads
 }
 ```
 
-**`Harbor.Tenancy.Infrastructure/TenancyInfrastructure.cs`**: registers `UnitReads`.
+**`Harbor.Tenancy.Infrastructure/TenancyInfrastructure.cs`**: registers `UnitRepository`.
 
 ```csharp {5,26}
 using DTS.DDD.EntityFramework;
@@ -1742,7 +1742,7 @@ public static class TenancyInfrastructure
         services.AddTenancy<TenancyContext>();
         services.AddTenancyPostgres();
         services.AddTenancyAccess<ITenancyRequest, TenancyContext>();
-        services.AddScoped<IUnitReads, UnitReads>();
+        services.AddScoped<IUnitRepository, UnitRepository>();
         return services;
     }
 }
@@ -1795,7 +1795,7 @@ internal static class UnitsEndpoints
 - `db.Set<Organization>()`: Tenancy's query filter returns only the caller's tenant's organization, so the query sees
   only that tenant's units. The units belong to the `Organization` aggregate, so the query reaches them through
   `organization.Units`.
-- `AddScoped<IUnitReads, UnitReads>()`: one instance per request, like the context.
+- `AddScoped<IUnitRepository, UnitRepository>()`: one instance per request, like the context.
 - `[InTenant]`: any seat in the tenant may send the request. Each caller gets only the units that caller may manage,
   so the request needs no permission.
 

@@ -197,7 +197,7 @@ public static class TenancyInfrastructure
         services.AddTenancy<TenancyContext>(options => options.Catalogue = HarborCatalogue.Application);
         services.AddTenancyPostgres();
         services.AddTenancyAccess<ITenancyRequest, TenancyContext>();
-        services.AddScoped<IUnitReads, UnitReads>();
+        services.AddScoped<IUnitRepository, UnitRepository>();
         return services;
     }
 }
@@ -404,7 +404,7 @@ public static class TenancyInfrastructure
         services.AddTenancyInvitations<TenancyContext>();
         services.AddTenancyPostgres();
         services.AddTenancyAccess<ITenancyRequest, TenancyContext>();
-        services.AddScoped<IUnitReads, UnitReads>();
+        services.AddScoped<IUnitRepository, UnitRepository>();
         return services;
     }
 }
