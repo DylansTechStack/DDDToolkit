@@ -123,7 +123,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `LicenceUnknown = "Tenancy.Seat.Licence-Unknown"` | A change of a licence names one that the catalogue does not have for the kind of the seat. Arguments: `Licence`, the licence named, `Kind`, the kind of the seat, and `Field`, which is `licence`. |
 | `LicenceRequired = "Tenancy.Seat.Licence-Required"` | The licence of the caller's seat does not allow a permission that the caller would hold with another licence. Arguments: `Permission`, and `Licence`, the name of the licence the seat has. |
 | `InvitationKind = "Tenancy.Invitation.Kind-Mismatch"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
-| `InvitationSeatKind = "Tenancy.Invitation.SeatKind-Mismatch"` | The person who accepts has a deactivated seat of another kind than the invitation offers. |
+| `SeatKindFixed = "Tenancy.Seat.Kind-Fixed"` | A change of a kind of seat has a kind inside the organization, as the old or as the new kind. |
+| `InvitationSeatKind = "Tenancy.Invitation.SeatKind-Mismatch"` | The person who accepts has a deactivated seat of another kind than the invitation offers, and one of the two kinds is inside the organization. |
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
 | [`KindOf(string)`](#kindofstring) | The kind of refusal a code is. |
 | [`TemplateOf(string)`](#templateofstring) | The English text of a code, as a template: a placeholder such as `{Max}` is filled from the argument of that name. |
@@ -564,7 +565,7 @@ The primary constructor. The summary of the type describes what the constructor 
 public sealed record InvitationSeatKind : ConflictError
 ```
 
-The person who accepts has a deactivated seat of another kind than the invitation offers. A seat keeps its kind. Reactivate the seat, or invite the person for the kind of that seat.
+The person who accepts has a deactivated seat of another kind than the invitation offers, and one of the two kinds is inside the organization. Reactivate the seat, or invite the person for the kind of that seat.
 
 | Member | Summary |
 |---|---|
@@ -1071,6 +1072,20 @@ A move names the parent the unit has now.
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
+### `TenancyErrors.SeatKindFixed`
+
+```csharp
+public sealed record SeatKindFixed : ConflictError
+```
+
+A change of a kind of seat has a kind inside the organization, as the old or as the new kind. A person who joins or leaves the organization gets a new seat.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Kind-Fixed`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
 ### `TenancyErrors.SeatKindUnknown`
 
 ```csharp
@@ -1410,12 +1425,49 @@ The Dutch texts never use a word for the reader, neither the familiar one nor th
 
 ## Other
 
-Namespace `DTS.Tenancy`.
-
 ### `TenancyErrors`
 
 ```csharp
 public static class TenancyErrors
 ```
 
+Namespace `DTS.Tenancy`.
+
 One error record per refusal code of Tenancy. The generator writes `Code`, `Message` and `Arguments` from `[ErrorCode]`. A service returns a record as a failed `Result<T>`, for example `return new TenancyErrors.UnitNotFound();`. `TenancyFailures.resx` translates each code.
+
+### `ISeenOutsideSeats<TSeatId>`
+
+```csharp
+public interface ISeenOutsideSeats<TSeatId>
+    where TSeatId : struct, IEquatable<TSeatId>
+```
+
+Namespace `DTS.Tenancy.Access`.
+
+The seats outside the organization that work on a resource of another package which the caller sees. Tenancy asks it for a seat inside the organization while `ApplicationCatalogue.OutsideSeatsFollowResources` is on. `SeatService.ListAsync`, `ByIdAsync` and `OverviewAsync` then leave out every other seat outside the organization.
+
+**Type parameters**
+
+- `TSeatId`: The id of the application's seat class.
+
+**Remarks**
+
+The join of a package that keeps resources with members, Membership's, registers one for each resource whose members are seats. An application writes none itself. Each is asked once per read, before the seats are read.
+
+| Member | Summary |
+|---|---|
+| [`SeenByCallerAsync(CancellationToken)`](#seenbycallerasynccancellationtoken) | Returns the seats outside the organization that are or were a member of a resource the caller sees. |
+
+#### `SeenByCallerAsync(CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TSeatId>> SeenByCallerAsync(CancellationToken cancellationToken)
+```
+
+Returns the seats outside the organization that are or were a member of a resource the caller sees.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The seats' ids, each once.
