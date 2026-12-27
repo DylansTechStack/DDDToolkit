@@ -412,6 +412,10 @@ An application can keep the address of a client in another property or in a cust
 
 Call `RegisterAddressChanged(before, after)` when a person changes the address. The changed parts then leave `Fields` of `Register`.
 
+The client of the Tenancy sample has a `VisitingAddress` next to the billing address. The class overrides `RegisterAddress` and
+`StoreRegisterAddress`, so `clientFillFromRegister` stores the address of the register as the visiting address. The mutation
+`clientVisitingAddressChange` calls `RegisterAddressChanged`.
+
 The sample has a register with two companies that do not exist, so the sample needs no key.
 
 ## Organizations above and below

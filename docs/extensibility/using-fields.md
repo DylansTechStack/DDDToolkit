@@ -158,11 +158,12 @@ public sealed partial class WorkTask;
   mapping code for the tasks.
 - `DeleteAsync<WorkTask>` looks for values of the field in the tasks of the work orders. The query filters of `WorkOrder` apply
   to this query.
-- The Tenancy sample has a child entity `Defect` of an inspection with the supplied fields `part` and `repaired`. The mutation
-  `inspectionDefectAdd` adds a defect.
+- The Tenancy sample has a child entity `Defect` of an inspection with the supplied fields `part`, `repaired` and
+  `address`. The mutation `inspectionDefectAdd` adds a defect.
 
 The diagram shows where the fields and the values of a work order and its tasks are. Purple: the values in the column `Fields`;
-green: the list of fields of the tenant per record kind; grey: the aggregate that saves both rows.
+green: the list of fields of the tenant per record kind; grey: the save of the work
+order, which writes the row of the work order and the rows of its tasks.
 
 ```mermaid
 flowchart LR
@@ -310,6 +311,7 @@ var sorted = found.Value.OrderByField(schema, FieldKey.Create("berth"));
 - Only the filters `Empty` and `Filled` work on an address. `OrderByField` returns `Extensibility.Field.NotSortable` for an address.
 - `FieldFunctions.City(order.Fields, "site")` reads the city of an address in a `Where` that also reads other columns, for
   example a search in the title or the city. A removed field keeps its values, so check the schema for the field first.
+  In the Tenancy sample, `GET /projects/{id}/inspections?defectCity=Rotterdam` returns the inspections with a defect in Rotterdam.
 - Records without a value come last in both directions. An option sorts on its place in the list of the field.
 
 ## GraphQL
