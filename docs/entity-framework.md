@@ -1508,9 +1508,9 @@ public sealed class CancelOrderHandler(OrderingContext context)
 A read rents a context for its one query and gives it back, so two reads of one request never share a context:
 
 ```csharp
-public sealed class OrderExistsHandler(IDbContextFactory<OrderingContext> contexts)
+public sealed class OrderReads(IDbContextFactory<OrderingContext> contexts)
 {
-    public async Task<bool> HandleAsync(OrderId id, CancellationToken cancellationToken)
+    public async Task<bool> ExistsAsync(OrderId id, CancellationToken cancellationToken)
     {
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         return await context.Orders.AnyAsync(order => order.Id == id, cancellationToken);
