@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.89.0] - 2026-12-27
+
+DTS Pro 0.89.0 comes out after this release.
+
 ### Added
 
 - `ResourceAccessSet.OutsideMembers` is the set of the members from outside the organization of every resource the caller sees. A package
