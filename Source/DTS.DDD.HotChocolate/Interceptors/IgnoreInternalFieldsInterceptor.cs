@@ -10,7 +10,8 @@ namespace DTS.DDD.HotChocolate.Interceptors;
 
 /// <summary>
 /// Keeps every field whose backing member carries
-/// <see cref="DTS.DDD.Abstractions.Attributes.InternalAttribute">[Internal]</see> out of the schema.
+/// <see cref="DTS.DDD.Abstractions.Attributes.InternalAttribute">[Internal]</see> out of the schema, and every
+/// inherited member that a class names in the attribute.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -62,15 +63,15 @@ public sealed class IgnoreInternalFieldsInterceptor : TypeInterceptor
         switch (configuration)
         {
             case ObjectTypeConfiguration objectType:
-                Apply(objectType.Fields, static field => IsInternal(field.Member) || IsInternal(field.ResolverMember), remove);
+                Apply(objectType.Fields, field => IsInternal(field.Member, objectType.RuntimeType) || IsInternal(field.ResolverMember, owner: null), remove);
                 break;
 
             case InterfaceTypeConfiguration interfaceType:
-                Apply(interfaceType.Fields, static field => IsInternal(field.Member) || IsInternal(field.ResolverMember), remove);
+                Apply(interfaceType.Fields, field => IsInternal(field.Member, interfaceType.RuntimeType) || IsInternal(field.ResolverMember, owner: null), remove);
                 break;
 
             case InputObjectTypeConfiguration inputType:
-                Apply(inputType.Fields, static field => IsInternal(field.Property), remove);
+                Apply(inputType.Fields, field => IsInternal(field.Property, inputType.RuntimeType), remove);
                 break;
         }
     }
@@ -97,6 +98,6 @@ public sealed class IgnoreInternalFieldsInterceptor : TypeInterceptor
         }
     }
 
-    private static bool IsInternal(MemberInfo? member)
-        => member is not null && member.IsDefined(typeof(DddInternalAttribute), inherit: true);
+    private static bool IsInternal(MemberInfo? member, Type? owner)
+        => member is not null && DddInternalAttribute.Marks(member, owner);
 }

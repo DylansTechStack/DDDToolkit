@@ -14,9 +14,26 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The Tenancy pages and the agent skill describe `ITenancyClient.IsActiveSeatAsync`, which comes out with the next release of DTS Pro.
 
+## [0.91.0] - 2026-12-27
+
+DTS Pro 0.91.0 comes out after this release.
+
+### Added
+
+- `[Internal]` on a class names inherited members, for example `[Internal(nameof(Supplier))]`. Entity Framework, the GraphQL schema and
+  the two JSON serializers leave the named members out. An application uses the attribute for a property of a package's template
+  that it does not need. `InternalAttribute.Marks(member, owner)` returns whether a member is internal on a class.
+
 ## [0.90.0] - 2026-12-27
 
 DTS Pro 0.90.0 comes out after this release.
+
+### Added
+
+- The pages of Search and the agent skill describe the packages `DylansTechStack.Pro.Search` and
+  `DylansTechStack.Pro.Search.EntityFramework` of DTS Pro, with `[Searchable]`, `AddSearch<TContext>()` and one GraphQL field per
+  module.
+- The diagnostics page has DDD13001 and DDD13002, and the page Start-up checks has `search.queries-translate`.
 
 ### Fixed
 
@@ -26,13 +43,6 @@ DTS Pro 0.90.0 comes out after this release.
 - `ValueObject.IsValid` gives the right verdict when several threads read a new value object for the first time at the same moment.
   Before, a thread could read the cached `bool?` while another thread wrote it, and get `false` for a valid value. `EnsureValidated()`
   and `ToValid()` then threw an `InvalidValueObjectException`. This happened with a value object in a `static` field, for example.
-
-### Added
-
-- The pages of Search and the agent skill describe the packages `DylansTechStack.Pro.Search` and
-  `DylansTechStack.Pro.Search.EntityFramework` of DTS Pro, with `[Searchable]`, `AddSearch<TContext>()` and one GraphQL field per
-  module.
-- The diagnostics page has DDD13001 and DDD13002, and the page Start-up checks has `search.queries-translate`.
 
 ## [0.89.0] - 2026-12-27
 

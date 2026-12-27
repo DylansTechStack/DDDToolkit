@@ -27,7 +27,7 @@ internal sealed class InternalMemberResolver(IJsonTypeInfoResolver? inner) : IJs
 
         for (var i = info.Properties.Count - 1; i >= 0; i--)
         {
-            if (info.Properties[i].AttributeProvider?.IsDefined(typeof(InternalAttribute), inherit: true) == true)
+            if (info.Properties[i].AttributeProvider is MemberInfo member && InternalAttribute.Marks(member, type))
             {
                 info.Properties.RemoveAt(i);
             }

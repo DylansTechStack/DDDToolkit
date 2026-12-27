@@ -22,6 +22,21 @@ public class DDDContractResolver : DefaultContractResolver
     private static readonly Type[] DomainTypes = [typeof(IValueObject), typeof(IEntity), typeof(IEntityId)];
 
     /// <inheritdoc />
+    protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
+    {
+        var properties = base.CreateProperties(type, memberSerialization);
+        if (type.GetCustomAttribute<InternalAttribute>(inherit: true) is { Members.Count: > 0 } named && Array.Exists(DomainTypes, domainType => domainType.IsAssignableFrom(type)))
+        {
+            foreach (var property in properties.Where(property => named.Members.Contains(property.UnderlyingName, StringComparer.Ordinal)))
+            {
+                property.Ignored = true;
+            }
+        }
+
+        return properties;
+    }
+
+    /// <inheritdoc />
     protected override JsonProperty CreateProperty(MemberInfo member, MemberSerialization memberSerialization)
     {
         ArgumentNullException.ThrowIfNull(member);

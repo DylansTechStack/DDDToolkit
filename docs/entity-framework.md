@@ -1241,7 +1241,7 @@ Both lines are needed:
 
 | Convention | What it does |
 |---|---|
-| `InternalMemberConvention` | Ignores every member marked `[Internal]`, on entity types and complex types alike |
+| `InternalMemberConvention` | Ignores every member marked `[Internal]`, and every inherited member that a class names in `[Internal(nameof(...))]`, on entity types and complex types alike |
 | `ReadOnlyCollectionConvention` | Maps generated get-only collections of primitives and converted types as primitive collections, and applies the element converter |
 | `MarkerConvention` | Runs the convention of a package that a marker names with `[ModelConvention]`, in every model that maps a class with the marker, on the class or on a property. Tenancy's `[OfTenant]` and Membership's `[Member<...>]` and `[CustomRole<...>]` are mapped this way. A model with a marked class whose convention the application does not have is refused, naming the assembly to reference ([A marker mapped by a convention](writing-a-supporting-domain.md#a-marker-mapped-by-a-convention)). |
 | `UniqueConvention` | Makes the unique index of a property marked `[Unique]`, with the refusal that the marker names ([Unique values](#unique-values)). `MarkerConvention` runs it. |
