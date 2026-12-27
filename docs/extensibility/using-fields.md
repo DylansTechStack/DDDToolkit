@@ -294,7 +294,7 @@ same refusal when the field of the other subtype is removed, because a removed f
 `WhereFields` takes a list of `FieldFilter` values. For example, `FieldFilter.Contains` keeps the work orders with `B1` in the
 field `berth`.
 
-**Works.Infrastructure/WorkOrderReads.cs, the query**
+**Works.Infrastructure/WorkOrderRepository.cs, the query**
 
 ```csharp
 var found = context.WorkOrders.WhereFields(schema, [FieldFilter.Contains(FieldKey.Create("berth"), "B1")]);

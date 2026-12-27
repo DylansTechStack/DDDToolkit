@@ -29,6 +29,10 @@ namespace DTS.DDD.HotChocolate.Errors;
 /// well, so a form puts the message where it puts a validation failure's. An <see cref="InvalidError"/> with failures
 /// becomes the same error as an <see cref="InvalidValueObjectException"/>.
 /// </item>
+/// <item>
+/// <see cref="ConcurrencyConflictException"/> becomes one error with the code
+/// <see cref="ConcurrencyConflictError.ConcurrencyConflict"/> and <c>kind</c> set to <see cref="ErrorKind.Conflict"/>.
+/// </item>
 /// </list>
 /// <para>
 /// The Fusion gateway keeps one error per path. Two errors for one field would reach the client as one, so the
@@ -117,6 +121,7 @@ public sealed class FailureErrorFilter : IErrorFilter
             InvalidValueObjectException invalid => FromValidation(error, FailureValues.Failures(invalid)),
             InvariantViolationException broken => FromViolations(error, FailureValues.Violations(broken)),
             ErrorException failed => FromError(error, failed.Error),
+            ConcurrencyConflictException conflict => FromError(error, new ConflictError(ConcurrencyConflictError.ConcurrencyConflict, conflict.Message)),
             _ => error,
         };
     }

@@ -105,8 +105,8 @@ page use operations:
 public static class OrderQueries
 {
     [Query]
-    public static Task<Order?> GetOrderAsync(OrderId id, [Service] IOrderReads orders, CancellationToken cancellationToken)
-        => orders.FindAsync(id, cancellationToken);
+    public static Task<Order?> GetOrderAsync(OrderId id, [Service] ISender sender, CancellationToken cancellationToken)
+        => sender.Send(new GetOrderQuery(id), cancellationToken).AsTask();
 }
 ```
 
@@ -640,8 +640,8 @@ flowchart LR
 
 ## Failures as GraphQL errors
 
-Without the toolkit, a resolver that throws `InvalidValueObjectException`, `InvariantViolationException` or
-`ErrorException` returns "Unexpected Execution Error" to the client. The error has no code and does not say which
+Without the toolkit, a resolver that throws `InvalidValueObjectException`, `InvariantViolationException`,
+`ErrorException` or `ConcurrencyConflictException` returns "Unexpected Execution Error" to the client. The error has no code and does not say which
 field or which rule failed. `AddDDDToolkitErrors()` registers an error filter that fixes this:
 
 ```csharp
@@ -677,6 +677,7 @@ Each exception becomes one error. The error has the code, message and arguments 
 | `InvalidValueObjectException` | one | `code`, `field` and `arguments` of the first `ValidationError`, and `failures` with every `ValidationError` |
 | `InvariantViolationException` | one | `code`, `entity`, `entityId` and `arguments` of the first `InvariantViolation`, and `violations` with every violation, children included |
 | `ErrorException` | one | `code`, `kind`, `arguments`, and `field` when the error names the input it is about (`Error.FieldArgument`). An `InvalidError` with failures gives the same error as an `InvalidValueObjectException`. |
+| `ConcurrencyConflictException` | one | `code` with the value `concurrency-conflict`, `kind` with the value `CONFLICT`, and empty `arguments`. Another request changed the row first. |
 
 A form reads `failures` and shows each message under its `field`. The list has one entry when there is one failure.
 The filter makes one error per exception because a Fusion gateway keeps one error per path. Two errors for the same
@@ -946,8 +947,8 @@ How the mutation conventions behave:
 - **HotChocolate matches an error type by the exception's exact type.** `ErrorException` is sealed, so every error
   that a mutation throws as `error.ToException()` becomes a `RefusalError`. A resolver that returns a failed
   `Result<T>` throws nothing, and its error reaches the client as a top-level coded error. A class derived from
-  `InvalidValueObjectException` or `InvariantViolationException` also arrives as a top-level coded error. A class
-  derived from `ConcurrencyConflictException` arrives as a top-level error without a code.
+  `InvalidValueObjectException`, `InvariantViolationException` or `ConcurrencyConflictException` also arrives as a
+  top-level coded error.
 - **Queries do not change.** A refused query returns a top-level error with `extensions.code`, as described
   [above](#failures-as-graphql-errors).
 - **`CodedError` is the interface of every error type in the schema**, your own types included. HotChocolate adds

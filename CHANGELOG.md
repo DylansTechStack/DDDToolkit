@@ -10,6 +10,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only
+  `IAsyncDisposable`, such as a mail renderer, made the scope throw an `InvalidOperationException` after the delivery. The outbox
+  logged the error and delivered the next batch after the next poll or the next save.
+
+## [0.89.0] - 2026-12-27
+
+DTS Pro 0.89.0 comes out after this release.
+
 ### Added
 
 - `ResourceAccessSet.OutsideMembers` is the set of the members from outside the organization of every resource the caller sees. A package
@@ -28,6 +38,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - A GraphQL field that returns `Result<BasketId>`, or a `Result` of a list of identifiers, writes the node ids. Before this
   version the field gave an error for each success, and an error without the refusal code for a failure. The cause was the order of the
   formatters of `AddDDDToolkitErrors()` and `AddDDDToolkitNodeIds()`.
+- `AddDDDToolkitErrors()` turns a `ConcurrencyConflictException` into a GraphQL error with the code `concurrency-conflict` and
+  the kind `CONFLICT`. Before, a mutation without the mutation conventions, such as a mutation that returns a `Result<T>`,
+  returned "Unexpected Execution Error" without a code when another request changed the row first.
 
 ## [0.88.0] - 2026-12-26
 
