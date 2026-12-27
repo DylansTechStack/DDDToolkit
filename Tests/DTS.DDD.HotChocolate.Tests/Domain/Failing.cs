@@ -54,6 +54,9 @@ public sealed class Failing
                 },
             }).ToException();
 
+    /// <summary>Another request changed the row after this one read it.</summary>
+    public string ConcurrencyConflict() => throw new ConcurrencyConflictException(typeof(Failing), "ORD_1");
+
     /// <summary>Fails in a way that has nothing to do with the toolkit.</summary>
     public string Crash() => throw new InvalidOperationException("boom");
 }
