@@ -8,11 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.93.0] - 2026-12-27
+
+DTS Pro 0.93.0 comes out after this release.
 
 ### Added
 
-- The Tenancy pages and the agent skill describe `ITenancyRoleClient.RoleNamesByIdAsync` of the next DTS Pro release.
+- The Tenancy pages and the agent skill describe `ITenancyRoleClient.RoleNamesByIdAsync` of DTS Pro 0.93.0.
+
+### Fixed
+
+- System.Text.Json writes a `StorageObject` as the string `"bucket/path"` and reads that string back. Before this change the
+  serializer wrote an object, and reading that object gave a `StorageObject` without a bucket and a path.
 
 ## [0.92.0] - 2026-12-27
 

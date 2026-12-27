@@ -68,6 +68,8 @@ var avatar = new StorageObject("profile-media", $"{tenantId}/{seatId}/avatar.png
   backslash and no control character.
 - `ToString()` writes `bucket/path`, and `StorageObject.Parse` reads that form back. A column that stores the object
   can hold the text.
+- System.Text.Json writes the object as the same text, for example `"profile-media/3f2a.../9b1c.../avatar.png"`, and
+  reads that text back. Other JSON gives a `JsonException`.
 
 ## Upload through a signed URL
 
