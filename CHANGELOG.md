@@ -10,6 +10,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `ResourceAccessSet.OutsideMembers` is the set of the members from outside the organization of every resource the caller sees. A package
+  that keeps members writes the function for the set, and `PostgresRowAccess` checks that the function takes no arguments.
+- The Tenancy pages and the agent skill describe `ISeatService.ChangeKindAsync` and `ApplicationCatalogue.OutsideSeatsFollowResources`,
+  which come out with DTS Pro 0.89.0.
+
 ### Fixed
 
 - A GraphQL field that returns `Result<BasketId>`, or a `Result` of a list of identifiers, writes the node ids. Before this

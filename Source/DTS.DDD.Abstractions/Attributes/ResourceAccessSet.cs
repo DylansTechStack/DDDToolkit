@@ -2,12 +2,13 @@ namespace DTS.DDD.Abstractions.Attributes;
 
 /// <summary>
 /// One of the questions the access to a resource answers for the caller of the connection, with the ids of the resources
-/// it answers yes for, or, for <see cref="FellowMembers"/>, with the ids of the members it finds. A row access rule asks
-/// each through <see cref="Access.ResourceQuestions"/>, by the resource's id.
+/// it answers yes for, or, for <see cref="FellowMembers"/> and <see cref="OutsideMembers"/>, with the ids of the members it finds. A row access
+/// rule asks the first three through <see cref="Access.ResourceQuestions"/>, by the resource's id.
 /// </summary>
 /// <remarks>
 /// The package that keeps the resource's access writes the function that answers each, under whatever name it gives
-/// it, and says which set the function answers. The Membership package answers all three for a resource with members.
+/// it, and says which set the function answers. The Membership package writes the function for all four sets of a resource with
+/// members.
 /// </remarks>
 public enum ResourceAccessSet
 {
@@ -32,4 +33,11 @@ public enum ResourceAccessSet
     /// works with.
     /// </summary>
     FellowMembers,
+
+    /// <summary>
+    /// The members from outside the organization of every resource the caller sees, asked without arguments. The set also
+    /// holds a member whose period on the resource has ended. Its ids are the members'. The seats policy of a package that keeps
+    /// seats calls the function of this set. A row access rule cannot call the function.
+    /// </summary>
+    OutsideMembers,
 }
