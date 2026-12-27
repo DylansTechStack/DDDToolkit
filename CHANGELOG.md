@@ -15,6 +15,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The outbox disposes the service scope of a delivery with `DisposeAsync()`. Before, a handler that resolved a service with only
   `IAsyncDisposable`, such as a mail renderer, made the scope throw an `InvalidOperationException` after the delivery. The outbox
   logged the error and delivered the next batch after the next poll or the next save.
+- `ValueObject.IsValid` gives the right verdict when several threads read a new value object for the first time at the same moment.
+  Before, a thread could read the cached `bool?` while another thread wrote it, and get `false` for a valid value. `EnsureValidated()`
+  and `ToValid()` then threw an `InvalidValueObjectException`. This happened with a value object in a `static` field, for example.
 
 ## [0.89.0] - 2026-12-27
 
