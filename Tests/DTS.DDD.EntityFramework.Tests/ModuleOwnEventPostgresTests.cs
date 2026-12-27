@@ -19,8 +19,8 @@ using Npgsql;
 namespace DTS.DDD.EntityFramework.Tests;
 
 /// <summary>
-/// A module that handles its own integration event on Postgres. The outbox and the inbox share one context, and the
-/// handler saves as the scoped system role, which holds no <c>UPDATE</c> privilege on the outbox table.
+/// A module that handles its own integration event on Postgres. The outbox and the inbox share one context. The
+/// handler saves as the scoped system role. That role holds no <c>UPDATE</c> privilege on the outbox table.
 /// </summary>
 public sealed class ModuleOwnEventPostgresTests(ExplicitCurrentUserPostgres postgres)
 {
@@ -53,7 +53,7 @@ public sealed class ModuleOwnEventPostgresTests(ExplicitCurrentUserPostgres post
 
     /// <summary>
     /// A host with <see cref="OutboxOptions.AlsoDispatchInProcess"/>. Without explicit callers, the in-process
-    /// dispatch saves through the context, which stores the incremented <c>Attempts</c>.
+    /// dispatch saves through the context. That save stores the incremented <c>Attempts</c>.
     /// </summary>
     private static ServiceProvider BuildHost(string connectionString, bool requireExplicitCurrentUser)
     {
