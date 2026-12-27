@@ -151,11 +151,32 @@ and `[Extensible("Works.Task")]`. The tenant then has a separate list of fields 
 public sealed partial class WorkTask;
 ```
 
-- A child entity raises no domain event. The method of the work order that calls `ChangeFields` of the task raises the event of
-  the change.
+- A child entity raises no domain event. The method of the work order that calls `ChangeFields` of the task can raise an event
+  of the work order.
 - `[Extensible]` also works on a class of an entity template, such as `[ClientContact<ClientContactId>]` of Clients.
-- Map the tasks with `OwnsMany` in the context, with one mapping per class. `DeleteAsync<WorkTask>` looks for values
-  of the field in the tasks of the work orders. The query filters of `WorkOrder` apply to this query.
+- `AddDDDToolkitConventions()` maps the tasks to the table `WorkOrderTasks` with a `jsonb` column `Fields`. The context needs no
+  mapping code for the tasks.
+- `DeleteAsync<WorkTask>` looks for values of the field in the tasks of the work orders. The query filters of `WorkOrder` apply
+  to this query.
+- The Tenancy sample has a child entity `Defect` of an inspection with the supplied fields `part` and `repaired`. The mutation
+  `inspectionDefectAdd` adds a defect.
+
+The diagram shows where the fields and the values of a work order and its tasks are. Purple: the values in the column `Fields`;
+green: the list of fields of the tenant per record kind; grey: the aggregate that saves both rows.
+
+```mermaid
+flowchart LR
+    orders["<b>Works.WorkOrder</b><br/><small>discipline, berth</small>"] -->|checks| order["<b>WorkOrder.Fields</b><br/><small>berth: B1</small>"]
+    tasks["<b>Works.Task</b><br/><small>depth</small>"] -->|checks| task["<b>WorkTask.Fields</b><br/><small>depth: 4 m</small>"]
+    order --- save["Save of the work order"]
+    task --- save
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class order,task strong
+    class orders,tasks good
+    class save muted
+```
 
 ### Who filled in a value
 
