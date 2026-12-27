@@ -10,10 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.92.0] - 2026-12-27
+
+DTS Pro 0.92.0 comes out after this release.
+
 ### Added
 
-- The Tenancy pages and the agent skill describe `ITenancyClient.IsActiveSeatAsync`, which comes out with the next release of DTS Pro.
-- The phone push page and the agent skill describe encrypted details with `PushKeys`, which come out with the release after DTS Pro 0.91.0.
+- The Tenancy pages and the agent skill describe `ITenancyClient.IsActiveSeatAsync` of DTS Pro 0.92.0.
+- The phone push page and the agent skill describe encrypted details with `PushKeys` of DTS Pro 0.92.0.
 
 ## [0.91.0] - 2026-12-27
 
