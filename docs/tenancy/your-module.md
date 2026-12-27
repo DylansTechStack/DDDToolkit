@@ -243,8 +243,8 @@ A kind of seat says what a person is to the tenant. Each kind is inside the orga
   `NarrowOutsideSeats` is on, the seat reads its own seats and its tenant, and no unit, role or other seat
   ([What a seat outside the organization reads](postgres.md#what-a-seat-outside-the-organization-reads)).
 - A seat gets its kind when it is added. A seat outside the organization can get another kind outside the organization
-  ([Changing the kind of a seat](#changing-the-kind-of-a-seat)). No seat moves from outside the organization to inside or back. That person
-  gets a new seat.
+  ([Changing the kind of a seat](#changing-the-kind-of-a-seat)). A person who moves into the organization or out of it gets a new
+  seat.
 
 An application that declares no kinds has one kind, `member` (`SeatKinds.Member`), inside the organization.
 
@@ -338,7 +338,8 @@ Result<Seat> mira = await seats.ChangeKindAsync(seat, HarborSeatKinds.Contractor
 ### Hiding outside seats from colleagues
 
 A seat inside the organization reads every seat of the tenant by default, also the seats of guests and contractors. Set
-`OutsideSeatsFollowResources: true` on your catalogue to limit that to the people they work with:
+`OutsideSeatsFollowResources: true` on your catalogue. A seat inside the organization then reads only the outside seats on the
+resources that the seat sees:
 
 ```csharp
 new ApplicationCatalogue(SeatKinds: HarborSeatKinds.All, OutsideSeatsFollowResources: true)
@@ -368,7 +369,7 @@ flowchart LR
   `Tenancy.Seat.NotFound`.
 - `ITenancyQueries.Seats()` returns outside seats only to a caller with one of the two permissions.
 - System work reads every seat.
-- On Postgres, a restrictive policy holds the same rows back
+- On Postgres, a restrictive policy on `Seats` refuses the same rows
   ([Outside seats that follow the resources](postgres.md#outside-seats-that-follow-the-resources)).
 
 ## How a new id is made

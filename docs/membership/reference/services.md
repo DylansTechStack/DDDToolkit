@@ -2943,7 +2943,7 @@ public interface ISeenOutsideMembers<TResourceId, TMemberId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
 ```
 
-The people from outside the organization on every resource of one kind that the caller sees. The function `outside_members()` of the resource returns the same ids in the database. A package that keeps seats reads them to decide which seats from outside the organization a colleague reads.
+The people from outside the organization on every resource of one kind that the caller sees. The function `outside_members()` of the resource returns the same ids in the database. A package that keeps seats reads these ids, and then returns only those seats from outside the organization to a colleague.
 
 **Type parameters**
 
@@ -2960,7 +2960,7 @@ The people from outside the organization on every resource of one kind that the 
 Task<IReadOnlyList<TMemberId>> SeenByCallerAsync(CancellationToken cancellationToken)
 ```
 
-Returns the ids of the members from outside the organization, each once. The list also has a member whose period on the resource has ended, so that old work keeps its names.
+Returns the ids of the members from outside the organization, each once. The list also has a member whose period on the resource has ended, so that a colleague can still read who did the work.
 
 **Parameters**
 
@@ -3758,11 +3758,11 @@ One of the questions the access to a resource answers for the caller of the conn
 
 **Remarks**
 
-The package that keeps the resource's access writes the function that answers each, under whatever name it gives it, and says which set the function answers. The Membership package answers all four for a resource with members.
+The package that keeps the resource's access writes the function that answers each, under whatever name it gives it, and says which set the function answers. The Membership package writes the function for all four sets of a resource with members.
 
 | Member | Summary |
 |---|---|
 | `Seen = 0` | The resources the caller sees, asked without arguments: `user.Sees<TKey>()`. A resource with members is seen by its members, by its owner, and, where its rules let a permission held above reach it, by whoever holds the permission that sees it there. |
 | `HeldOn = 1` | The resources the caller holds a permission on, asked with the permission: `user.Holds<TKey>(permission)`. On a resource with members a permission is held through a role, by being a member for the permission that being one gives, by owning the resource, or from above. |
 | `FellowMembers = 2` | The members of every resource the caller is a member of now, the caller among them, asked without arguments: `user.FellowMembers<TKey, TMemberId>()`. Its ids are the members', not the resources': the people on the projects a seat works on, say, which a read rule on the application's seat class asks to let a seat read who it works with. |
-| `OutsideMembers = 3` | The members from outside the organization of every resource the caller sees, asked without arguments. The set also holds a member whose period on the resource has ended. Its ids are the members'. A package that keeps seats asks this set in its policy on the seats. A row access rule has no question for it. |
+| `OutsideMembers = 3` | The members from outside the organization of every resource the caller sees, asked without arguments. The set also holds a member whose period on the resource has ended. Its ids are the members'. The seats policy of a package that keeps seats calls the function of this set. A row access rule cannot call the function. |

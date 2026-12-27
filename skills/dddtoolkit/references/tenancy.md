@@ -238,6 +238,8 @@ public sealed partial class ShopSeat
   each such resource `[TenancyFellowSeats]`, Tenancy's services ask `ISeatFellows`, and on Postgres `fellow_seats()`
   widens the seats policy. With `OutsideSeatsFollowResources: true` (off by default), a seat inside the organization reads an outside
   seat only on a resource that it sees, or with `tenancy.seats.manage` or `tenancy.externals.invite` at some unit.
+  `ResourceAccessSet.OutsideMembers` is the set of the outside members of the resources that the caller sees. The function of the set,
+  such as `projects_outside_members()`, takes no arguments, and a row access rule cannot call the function.
   `seats.ChangeKindAsync(seat, HarborSeatKinds.Contractor, ct)` gives an outside seat another kind outside the organization. Only system
   work may call it, and any other change is `Tenancy.Seat.Kind-Fixed`. A handler reads the
   caller's kind from `access.CurrentTenant.SeatKind` and `access.CurrentTenant.InOrganization`; a row rule asks

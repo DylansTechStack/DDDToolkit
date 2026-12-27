@@ -1444,7 +1444,7 @@ public interface ISeenOutsideSeats<TSeatId>
 
 Namespace `DTS.Tenancy.Access`.
 
-The seats outside the organization that work on a resource of another package which the caller sees. Tenancy asks it for a seat inside the organization while `ApplicationCatalogue.OutsideSeatsFollowResources` is on. `SeatService.ListAsync`, `ByIdAsync` and `OverviewAsync` then leave out every other seat outside the organization.
+The seats outside the organization that work on a resource of another package which the caller sees. `SeatService` calls [`SeenByCallerAsync`](#seenbycallerasynccancellationtoken) for a seat inside the organization while `ApplicationCatalogue.OutsideSeatsFollowResources` is on. `SeatService.ListAsync`, `ByIdAsync` and `OverviewAsync` then leave out every other seat outside the organization.
 
 **Type parameters**
 
@@ -1452,7 +1452,7 @@ The seats outside the organization that work on a resource of another package wh
 
 **Remarks**
 
-The join of a package that keeps resources with members, Membership's, registers one for each resource whose members are seats. An application writes none itself. Each is asked once per read, before the seats are read.
+The join of a package that keeps resources with members, Membership's, registers one for each resource whose members are seats. An application writes no implementation. `SeatService` calls each registered source once per read, before the service reads the seats.
 
 | Member | Summary |
 |---|---|

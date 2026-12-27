@@ -23,7 +23,7 @@ manager and `WhereIHold` read in C#. For `documents`:
 | `documents_i_see` | the ids of the resources the caller sees: as a member, as the owner from the moment the row names the caller, or from above, from each place reached | `ResourceAccessSet.Seen` |
 | `documents_where_i_hold` | for a permission, the ids of the resources the caller holds it on: as a member, as the owner, or from above, from each place reached | `ResourceAccessSet.HeldOn` |
 | `documents_fellow_members` | the member ids of the current members of every resource the caller is a member of now, the caller included | `ResourceAccessSet.FellowMembers` |
-| `documents_outside_members` | the member ids of the members from outside the organization of every resource the caller sees, also of a member whose period has ended | `ResourceAccessSet.OutsideMembers`, which only a package asks |
+| `documents_outside_members` | the member ids of the members from outside the organization of every resource the caller sees, also of a member whose period has ended | `ResourceAccessSet.OutsideMembers`. Only the seats policy of a package such as Tenancy calls this function. |
 | `documents_hold` | for a permission, a resource id and a moment, one row when the caller sees the resource: its version, whether the caller holds the permission as a member and from above, and until when | `HoldAsync` in C#, see [The check of one resource](#the-check-of-one-resource) |
 
 - **Your [row access rules](../row-level-security.md#row-access-rules-written-in-c) decide what a caller reads and

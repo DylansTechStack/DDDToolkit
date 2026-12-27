@@ -7,7 +7,8 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// </summary>
 /// <remarks>
 /// The package that keeps the resource's access writes the function that answers each, under whatever name it gives
-/// it, and says which set the function answers. The Membership package answers all four for a resource with members.
+/// it, and says which set the function answers. The Membership package writes the function for all four sets of a resource with
+/// members.
 /// </remarks>
 public enum ResourceAccessSet
 {
@@ -35,8 +36,8 @@ public enum ResourceAccessSet
 
     /// <summary>
     /// The members from outside the organization of every resource the caller sees, asked without arguments. The set also
-    /// holds a member whose period on the resource has ended. Its ids are the members'. A package that keeps seats asks this
-    /// set in its policy on the seats. A row access rule has no question for it.
+    /// holds a member whose period on the resource has ended. Its ids are the members'. The seats policy of a package that keeps
+    /// seats calls the function of this set. A row access rule cannot call the function.
     /// </summary>
     OutsideMembers,
 }

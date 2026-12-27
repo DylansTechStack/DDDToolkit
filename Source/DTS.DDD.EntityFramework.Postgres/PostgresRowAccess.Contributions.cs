@@ -360,7 +360,7 @@ public static partial class PostgresRowAccess
 
         if (!Enum.IsDefined(answers.Set))
         {
-            return $"'{answers.Set}' is no set: a resource access set is Seen, HeldOn, FellowMembers or OutsideMembers";
+            return $"'{answers.Set}' is no set. A resource access set is Seen, HeldOn, FellowMembers or OutsideMembers";
         }
 
         if (!function.Returns.Trim().StartsWith("SETOF ", StringComparison.OrdinalIgnoreCase))
