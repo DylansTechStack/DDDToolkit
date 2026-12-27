@@ -12,7 +12,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- The phone push page and the agent skill describe encrypted details with `PushKeys`, which come out with DTS Pro 0.90.0.
+- The phone push page and the agent skill describe encrypted details with `PushKeys`, which come out with the release after DTS Pro 0.90.0.
 
 ### Fixed
 
