@@ -727,6 +727,7 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `IsActiveSeatAsync(seat)` | `true` when the seat is an active seat of the current tenant, also for a seat that the caller cannot list. Call the method before your module gives a record to a seat. |
 | `FindRoleAsync(role)` | A `TenancyRole` with the audience, the starter role, the status and the permissions. `null` when the tenant has no such role. |
 | `RolesByIdAsync(roles)` | Several roles in one call, for a DataLoader. |
+| `RoleNamesByIdAsync(roles)` | The names of roles of the current tenant, by the id of the role. Call the method when your module sends the name to a reader outside the tenant, for example in an integration event for another tenant. |
 | `FindStarterRoleAsync(key)` | The tenant's active copy of a starter role. |
 | `ListActiveRolesAsync()` | The active roles of the tenant, for a role picker. |
 | `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |

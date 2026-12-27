@@ -8056,7 +8056,7 @@ The active units of the current tenant, in the order of their ids.
 Task<bool> IsActiveSeatAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Whether `seat` is an active seat of the current tenant. The method also returns `true` for an active seat that the caller cannot list, as `SeatToAdmitAsync` does. The method returns `false` for a seat of another tenant and for an unknown id.
+Whether `seat` is an active seat of the current tenant. The method also returns `true` for an active seat that the caller cannot list, as [`ITenancyQueries.SeatToAdmitAsync`](queries.md#seattoadmitasynctseatid-cancellationtoken) does. The method returns `false` for a seat of another tenant and for an unknown id.
 
 **Parameters**
 
@@ -8191,6 +8191,7 @@ The part of [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid
 | [`FindRoleAsync(TRoleId, CancellationToken)`](#findroleasynctroleid-cancellationtoken) | The role `role`, archived or not, or `null` when the current tenant has no such role. |
 | [`FindRoleToAdmitAsync(TRoleId, CancellationToken)`](#findroletoadmitasynctroleid-cancellationtoken) | The active role `role` of the current tenant, also when the caller may not list the roles, or `null` for an archived role and an unknown id. |
 | [`RolesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#rolesbyidasyncireadonlycollectiontroleid-cancellationtoken) | The roles of `roles` that the current tenant has, archived ones included, by their id. |
+| [`RoleNamesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#rolenamesbyidasyncireadonlycollectiontroleid-cancellationtoken) | The names of `roles` in the current tenant, archived roles included, by the id of the role. |
 | [`ListActiveRolesAsync(CancellationToken)`](#listactiverolesasynccancellationtoken) | The active roles of the current tenant, in the order of their ids. |
 | [`FindStarterRoleAsync(string, CancellationToken)`](#findstarterroleasyncstring-cancellationtoken) | The active role that the current tenant has as its copy of the starter role `starterRole`, or `null` when the tenant has no such role or archived it. |
 
@@ -8229,6 +8230,21 @@ Task<IReadOnlyDictionary<TRoleId, TenancyRole<TRoleId>>> RolesByIdAsync(
 ```
 
 The roles of `roles` that the current tenant has, archived ones included, by their id. Use it in a DataLoader.
+
+**Parameters**
+
+- `roles`: The ids of the roles. The result leaves out an id that is no role of the tenant.
+- `cancellationToken`: Cancels the read.
+
+#### `RoleNamesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
+
+```csharp
+Task<IReadOnlyDictionary<TRoleId, string>> RoleNamesByIdAsync(
+    IReadOnlyCollection<TRoleId> roles,
+    CancellationToken cancellationToken)
+```
+
+The names of `roles` in the current tenant, archived roles included, by the id of the role. [`TenancyRole<TRoleId>`](#tenancyroletroleid) has no name. Call this method when the module sends the name to a reader outside the tenant, for example in a mail or an integration event.
 
 **Parameters**
 
@@ -8316,7 +8332,7 @@ public sealed record TenancyRole<TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-A role of the current tenant, as [`ITenancyRoleClient<TRoleId>`](#itenancyroleclienttroleid) returns it. The record has no name of the role.
+A role of the current tenant, as [`ITenancyRoleClient<TRoleId>`](#itenancyroleclienttroleid) returns it. The record has no name of the role. [`ITenancyRoleClient.RoleNamesByIdAsync`](#rolenamesbyidasyncireadonlycollectiontroleid-cancellationtoken) returns the names.
 
 **Type parameters**
 

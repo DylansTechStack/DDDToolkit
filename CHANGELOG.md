@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The Tenancy pages and the agent skill describe `ITenancyRoleClient.RoleNamesByIdAsync` of the next DTS Pro release.
+
 ## [0.92.0] - 2026-12-27
 
 DTS Pro 0.92.0 comes out after this release.
