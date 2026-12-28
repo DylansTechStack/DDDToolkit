@@ -667,6 +667,12 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         // (ddd_system_in by default). That role may hold no UPDATE privilege on the outbox table, so the save must
         // not write the row. The inbox row stops a second run of the handler after a lost lease.
         message.Attempts--;
+
+        // The in-process dispatch may have marked Attempts as modified, or may have saved the incremented value. Entity
+        // Framework keeps IsModified when Attempts returns to its original value.
+        var attempts = _context.Entry(message).Property(m => m.Attempts);
+        attempts.OriginalValue = message.Attempts;
+        attempts.IsModified = false;
         try
         {
             await SendToSinksAsync(message, domainEvent, outbox, sinks, cancellationToken).ConfigureAwait(false);

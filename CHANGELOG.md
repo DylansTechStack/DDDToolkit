@@ -8,6 +8,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Fixed
+
+- `OutboxProcessor` no longer writes `Attempts` of the outbox row in the save of a module's handler when
+  `OutboxOptions.AlsoDispatchInProcess` is on. The in-process dispatch ran before the sinks and left `Attempts` marked as modified
+  in a host with `RequireExplicitCurrentUser()`. The mark also stayed after an in-process handler saved through the same context. Postgres
+  refused the save with error 42501 when a module handled its own integration event under the role `ddd_system_in`. The outbox then tried
+  the message again.
+
 ## [0.93.0] - 2026-12-27
 
 DTS Pro 0.93.0 comes out after this release.
