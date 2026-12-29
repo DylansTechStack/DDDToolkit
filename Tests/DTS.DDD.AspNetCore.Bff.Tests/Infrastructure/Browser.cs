@@ -16,6 +16,9 @@ internal sealed class Browser(BffApplication application) : IDisposable
 
     public Dictionary<string, string> Cookies { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The Host header of every request, or <c>null</c> for the address of the application.</summary>
+    public string? Host { get; set; }
+
     /// <summary>Every Set-Cookie header the browser received.</summary>
     public List<SetCookieHeaderValue> SetCookies { get; } = [];
 
@@ -45,6 +48,7 @@ internal sealed class Browser(BffApplication application) : IDisposable
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, bool csrf = false, string? origin = null, string? bearer = null, HttpContent? content = null)
     {
         using var request = new HttpRequestMessage(method, path) { Content = content };
+        request.Headers.Host = Host;
         if (Cookies.Count > 0)
         {
             request.Headers.Add("Cookie", string.Join("; ", Cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));

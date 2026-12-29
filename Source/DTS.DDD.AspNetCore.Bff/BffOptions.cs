@@ -17,6 +17,14 @@ public sealed class BffOptions
     /// </summary>
     public string? CookieDomain { get; set; }
 
+    /// <summary>
+    /// The hosts with a session cookie of their own, for example <c>admin.has.example.com</c> below the
+    /// <see cref="CookieDomain"/> <c>.has.example.com</c>. A person then has one session on that host and another
+    /// session on the other hosts. The key is a host name without a port. Default empty: every host uses
+    /// <see cref="CookieName"/> and <see cref="CookieDomain"/>.
+    /// </summary>
+    public IDictionary<string, BffHostCookie> HostCookies { get; } = new Dictionary<string, BffHostCookie>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The origins of the web app, such as <c>https://harbor.has.example.com</c>. The CSRF check and the websocket check accept only these.</summary>
     public IList<string> Origins { get; } = [];
 
@@ -52,3 +60,11 @@ public sealed class BffOptions
     /// <summary>The name of the bearer scheme that validates the access token. Default <c>Bearer</c>.</summary>
     public string BearerScheme { get; set; } = "Bearer";
 }
+
+/// <summary>The session cookie of one host in <see cref="BffOptions.HostCookies"/>.</summary>
+/// <param name="CookieName">
+/// The name of the cookie. It differs from <see cref="BffOptions.CookieName"/>, because a browser also sends the
+/// cookie of <see cref="BffOptions.CookieDomain"/> to this host.
+/// </param>
+/// <param name="CookieDomain">The <c>Domain</c> of the cookie. Default <c>null</c>: the cookie belongs to the host that set it.</param>
+public sealed record BffHostCookie(string CookieName, string? CookieDomain = null);
