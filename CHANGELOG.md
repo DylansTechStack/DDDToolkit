@@ -10,6 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.94.0] - 2026-12-29
+
 ### Added
 
 - `BffOptions.HostCookies` gives a host a session cookie of its own, for example
