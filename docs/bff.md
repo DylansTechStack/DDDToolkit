@@ -109,6 +109,7 @@ sign-in endpoints would have no CSRF check.
 | `BasePath` | `/bff` | The path of the BFF endpoints. |
 | `CookieName` | `bff-session` | The name of the session cookie. |
 | `CookieDomain` | `null` | The `Domain` of the cookie. `.has.example.com` gives one sign-in for every host below that domain. `null` keeps the cookie on the host that set it. |
+| `HostCookies` | empty | The hosts with a session cookie of their own. See [A host with its own sign-in](#a-host-with-its-own-sign-in). |
 | `Origins` | empty | The origins of the web app besides the origin of the request itself, such as `https://harbor.has.example.com`. |
 | `IsAllowedOrigin` | `null` | A function that accepts more origins, for example every host that ends in `.has.example.com`. |
 | `CsrfHeader` | `X-CSRF` | The header that a cookie request must send with the value `1`. |
@@ -125,6 +126,39 @@ sign-in endpoints would have no CSRF check.
 | `IpForwardingSecretKey` | `null` | The secret key that a call with `Sb-Forwarded-For` sends to hosted Auth. |
 | `ReturnPath` | `/` | Where `GET /confirm` redirects without a valid `next`. |
 | `Timeout` | 30 seconds | How long one call to Auth may take. |
+
+### A host with its own sign-in
+
+With `CookieDomain`, every host below that domain shares one session. `HostCookies` gives one of these hosts a cookie
+of its own. An example is an admin portal whose staff use another account than on the tenant hosts:
+
+```csharp
+builder.Services.AddBff(bff =>
+{
+    bff.CookieDomain = ".has.example.com";
+    bff.HostCookies["admin.has.example.com"] = new BffHostCookie("admin-session");
+});
+```
+
+The diagram shows the two sessions of Rhea in one browser. Purple is the cookie of the admin host, and green is the
+cookie of the other hosts.
+
+```mermaid
+flowchart LR
+    browser["<b>Browser</b><br/><small>Rhea</small>"]
+    browser -->|admin-session| admin["<b>admin.has.example.com</b><br/><small>staff account</small>"]:::strong
+    browser -->|bff-session| harbor["<b>harbor.has.example.com</b><br/><small>seat in Harbor Works</small>"]:::good
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+```
+
+- The key is the host name of the request, without a scheme and a port. `BffHostCookie` takes the name of the cookie and
+  an optional `Domain`. Without a `Domain` the browser sends the cookie only to that host.
+- A sign-in or a sign-out on `admin.has.example.com` leaves the session of `harbor.has.example.com` as it is.
+  `POST /bff/sign-out?scope=everywhere` ends every session of the signed-in account, on both hosts.
+- The browser also sends `bff-session` to `admin.has.example.com`, because that host is below `CookieDomain`. The BFF
+  ignores that cookie there. The start-up check refuses a host cookie with the name in `CookieName`.
+- After you add a host to `HostCookies`, each person signs in again on that host.
 
 ## Where the sessions live
 

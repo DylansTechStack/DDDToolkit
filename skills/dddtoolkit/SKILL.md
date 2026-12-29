@@ -1091,6 +1091,8 @@ app.UseAuthentication();
 app.MapSupabaseBff();       // also maps the endpoints of MapBff()
 ```
 
+- `CookieDomain` gives one sign-in for every host below the domain. `bff.HostCookies["admin.has.example.com"] = new
+  BffHostCookie("admin-session")` gives one of those hosts a session of its own, for example an admin portal.
 - Do not call `MapBff()` next to `MapSupabaseBff()`. The second call throws.
 - The middleware hands the session's access token to the bearer scheme, so `ICurrentUser` and RLS see the same
   caller as for `Authorization: Bearer`. A request with an `Authorization` header skips the cookie.

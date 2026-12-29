@@ -18,29 +18,32 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
     private const string SignInPurpose = "DTS.DDD.AspNetCore.Bff.SignIn.v1";
 
     private readonly BffOptions _options = options.Value;
+    private readonly BffHostCookie _cookie = new(options.Value.CookieName, options.Value.CookieDomain);
     private readonly IDataProtector _session = protection.CreateProtector(SessionPurpose);
     private readonly ITimeLimitedDataProtector _signIn = protection.CreateProtector(SignInPurpose).ToTimeLimitedDataProtector();
     private readonly ChunkingCookieManager _chunks = new() { ThrowForPartialCookies = false };
 
-    /// <summary>The name of the cookie of a code flow sign-in.</summary>
-    public string SignInCookieName => _options.CookieName + "-sign-in";
-
     /// <summary>Whether the request carries the session cookie.</summary>
-    public bool HasSessionCookie(HttpContext context) => context.Request.Cookies.ContainsKey(_options.CookieName);
+    public bool HasSessionCookie(HttpContext context) => context.Request.Cookies.ContainsKey(CookieOf(context).CookieName);
 
     /// <summary>The value of the session cookie, joined from its chunks, or <c>null</c>.</summary>
-    public string? ReadSessionValue(HttpContext context) => _chunks.GetRequestCookie(context, _options.CookieName);
+    public string? ReadSessionValue(HttpContext context) => _chunks.GetRequestCookie(context, CookieOf(context).CookieName);
 
     /// <summary>Sets the session cookie to <paramref name="value"/> until <paramref name="endsAt"/>.</summary>
     public void WriteSessionValue(HttpContext context, string value, DateTimeOffset endsAt)
     {
-        var cookie = SessionCookieOptions();
+        var host = CookieOf(context);
+        var cookie = SessionCookieOptions(host);
         cookie.MaxAge = endsAt - time.GetUtcNow();
-        _chunks.AppendResponseCookie(context, _options.CookieName, value, cookie);
+        _chunks.AppendResponseCookie(context, host.CookieName, value, cookie);
     }
 
     /// <summary>Expires the session cookie and its chunks.</summary>
-    public void ExpireSession(HttpContext context) => _chunks.DeleteCookie(context, _options.CookieName, SessionCookieOptions());
+    public void ExpireSession(HttpContext context)
+    {
+        var host = CookieOf(context);
+        _chunks.DeleteCookie(context, host.CookieName, SessionCookieOptions(host));
+    }
 
     /// <summary>The session that an encrypted session cookie holds, or <c>null</c> when the value is not one.</summary>
     public BffCookieSession? Unprotect(string value)
@@ -68,13 +71,13 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
         var value = Base64UrlEncode(_signIn.Protect(JsonSerializer.SerializeToUtf8Bytes(signIn), time.GetUtcNow() + _options.SignInLifetime));
         var cookie = SignInCookieOptions(context);
         cookie.MaxAge = _options.SignInLifetime;
-        context.Response.Cookies.Append(SignInCookieName, value, cookie);
+        context.Response.Cookies.Append(SignInCookieName(context), value, cookie);
     }
 
     /// <summary>The pending sign-in of the request, or <c>null</c> when the cookie is missing, changed or too old.</summary>
     public BffPendingSignIn? ReadSignIn(HttpContext context)
     {
-        if (context.Request.Cookies[SignInCookieName] is not { Length: > 0 } value)
+        if (context.Request.Cookies[SignInCookieName(context)] is not { Length: > 0 } value)
         {
             return null;
         }
@@ -90,14 +93,20 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
     }
 
     /// <summary>Expires the cookie of a code flow sign-in.</summary>
-    public void ExpireSignIn(HttpContext context) => context.Response.Cookies.Delete(SignInCookieName, SignInCookieOptions(context));
+    public void ExpireSignIn(HttpContext context) => context.Response.Cookies.Delete(SignInCookieName(context), SignInCookieOptions(context));
 
-    private CookieOptions SessionCookieOptions() => new()
+    /// <summary>The cookie of the host of the request: from <see cref="BffOptions.HostCookies"/>, or the cookie of every other host.</summary>
+    private BffHostCookie CookieOf(HttpContext context)
+        => _options.HostCookies.TryGetValue(context.Request.Host.Host, out var cookie) ? cookie : _cookie;
+
+    private string SignInCookieName(HttpContext context) => CookieOf(context).CookieName + "-sign-in";
+
+    private static CookieOptions SessionCookieOptions(BffHostCookie host) => new()
     {
         HttpOnly = true,
         Secure = true,
         SameSite = SameSiteMode.Strict,
-        Domain = _options.CookieDomain,
+        Domain = host.CookieDomain,
         Path = "/",
         IsEssential = true,
     };
