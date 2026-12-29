@@ -786,10 +786,16 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
   Use this type for an address instead of four text fields.
 - A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
   of units with their symbols in the application, and check the key against the list.
+- A field that refers to a seat, a client or a contact has `FieldType.Reference`. Write one class per list of choices:
+  `[ChoiceList("order-team")] class TeamOfTheOrder : IChoiceList<WorkOrder, SeatId>`. Register the classes with the generated
+  `services.Add{Module}ChoiceLists()`. The tenant picks the lists with `new NewField(label, FieldType.Reference) { ChoiceLists = [new("order-team")] }`.
+- Change the values of a record that can have references with `fields.ChangeValuesAsync(workOrder, inputs)`. `ChangeFields` refuses a
+  new reference. `ListChoicesAsync` fills the picker, and `ReadValuesAsync` returns `IsAvailable` for a person who left the list.
+- Mark a list with `WhenGone = WhenGone.Clear` and call `ClearGoneAsync` after a commit that empties the list, such as another client.
 - `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
-  source schema of a gateway.
+  source schema of a gateway. Pass `withReferences: true` only in the schemas of modules with choice lists.
 - Full pages: `extensibility/overview` and `extensibility/using-fields`.
 
 ## Clients

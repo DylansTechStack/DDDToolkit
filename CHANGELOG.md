@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The Extensibility pages and the agent skill describe `FieldType.Reference`, `[ChoiceList]` and `IChoiceList<TRecord, TId>` of DTS Pro. A
+  field of a tenant can refer to a seat, a client or a contact.
+- The diagnostics page and the agent skill describe DDD12003.
+
 ### Fixed
 
 - `OutboxProcessor` no longer writes `Attempts` of the outbox row in the save of a module's handler when

@@ -19,6 +19,7 @@ part is described. The words are defined in the [overview](overview.md).
     on a project, and reads none of Projects' tables.
     An inspection has defects. The tenant can change the fields of an inspection and the fields of a defect.
     [Fields of a child entity](../extensibility/using-fields.md#fields-of-a-child-entity) describes these fields.
+    A field can refer to a seat that recorded an inspection of the project, through the choice list `project-inspectors`.
 - REST routes and one GraphQL schema serve the same commands and queries. A Blazor UI calls the API.
 - The database is Postgres as Supabase runs it, with row level security (RLS). The sample supports no other
   database. The host logs in as a role that owns nothing, and every table forces its policies.
