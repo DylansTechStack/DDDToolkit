@@ -791,7 +791,7 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
   `services.Add{Module}ChoiceLists()`. The tenant picks the lists with `new NewField(label, FieldType.Reference) { ChoiceLists = [new("order-team")] }`.
 - Change the values of a record that can have references with `fields.ChangeValuesAsync(workOrder, inputs)`. `ChangeFields` refuses a
   new reference. `ListChoicesAsync` fills the picker, and `ReadValuesAsync` returns `IsAvailable` for a person who left the list.
-- Mark a list with `WhenGone = WhenGone.Clear` and call `ClearGoneAsync` after a commit that empties the list, such as another client.
+- Mark a list with `WhenGone = WhenGone.Clear` and call `ClearGoneAsync` before the save of a change that empties the list, such as another client.
 - `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every

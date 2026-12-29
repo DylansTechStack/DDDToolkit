@@ -368,9 +368,9 @@ Leo leaves the team of the work order. The work order keeps the reference to Leo
 new reference.
 
 A list with `WhenGone = WhenGone.Clear` is for a value that has no meaning after a change. For example, the list
-`client-contacts` has the contacts of the client of the work order. The handler that changes the client saves the work order, calls
-`ClearGoneAsync` and saves again. The new service scope reads only what the handler committed. The value stays when another list of the field still has the
-person.
+`client-contacts` has the contacts of the client of the work order. The handler that changes the client calls `ClearGoneAsync` and then
+saves the work order. The list gets the changed work order as its argument. A list that also reads tables sees only committed rows, because the lists
+run in a new service scope. The value stays when another list of the field still has the person.
 
 ### Fields of a subtype
 
