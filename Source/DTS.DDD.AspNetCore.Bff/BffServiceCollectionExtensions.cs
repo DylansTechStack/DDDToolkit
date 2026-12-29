@@ -47,6 +47,8 @@ public static class BffServiceCollectionExtensions
         options
             .Validate(bff => bff.BasePath.HasValue && !bff.BasePath.Value!.EndsWith('/'), "BffOptions.BasePath must start with '/' and must not end with '/'.")
             .Validate(bff => !string.IsNullOrWhiteSpace(bff.CookieName), "BffOptions.CookieName must not be empty.")
+            .Validate(bff => bff.HostCookies.Values.All(cookie => !string.IsNullOrWhiteSpace(cookie.CookieName) && cookie.CookieName != bff.CookieName), "Every cookie of BffOptions.HostCookies needs a name that differs from BffOptions.CookieName.")
+            .Validate(bff => bff.HostCookies.Keys.All(host => Uri.CheckHostName(host) != UriHostNameType.Unknown), "Every key of BffOptions.HostCookies must be a host name without a scheme and a port, such as admin.example.com.")
             .Validate(bff => !string.IsNullOrWhiteSpace(bff.CsrfHeader), "BffOptions.CsrfHeader must not be empty.")
             .Validate(bff => !string.IsNullOrWhiteSpace(bff.BearerScheme), "BffOptions.BearerScheme must not be empty.")
             .Validate(bff => bff.SessionLifetime > TimeSpan.Zero && bff.SignInLifetime > TimeSpan.Zero && bff.RefreshBefore >= TimeSpan.Zero, "The lifetimes of BffOptions must be positive.")

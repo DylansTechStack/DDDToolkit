@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `BffOptions.HostCookies` gives a host a session cookie of its own, for example
+  `bff.HostCookies["admin.has.example.com"] = new BffHostCookie("admin-session")`. A person can then be signed in with
+  one account on that host and with another account on the other hosts below `CookieDomain`.
+
 ### Fixed
 
 - `OutboxProcessor` no longer writes `Attempts` of the outbox row in the save of a module's handler when
