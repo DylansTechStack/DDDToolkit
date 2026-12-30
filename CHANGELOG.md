@@ -10,6 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.94.1] - 2026-12-30
+
 ### Fixed
 
 - `SupabaseStorage` sends a request again when the connection to Storage breaks, after 200 milliseconds and after one second.
