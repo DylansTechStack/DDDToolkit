@@ -25,7 +25,7 @@ not get the field.
 - **Who filled in a value.** Every save stores the moment and the actor of each changed value.
 - **Units.** A number can have a unit, such as `kw`. The application has the list of units.
 - **References.** A field can refer to a person or a company, such as a seat or a client. The application has the choice lists, such as
-  the team of a work order, and the tenant picks the lists of the field.
+  the team of a work order. The tenant picks the lists of each field.
 - **Filters and sort orders.** `WhereFields` and `OrderByField` filter and sort a query on the fields of the tenant.
 - **GraphQL.** The schema is the same for every tenant. A record returns its fields as a list of keys and values.
 

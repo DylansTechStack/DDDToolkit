@@ -791,7 +791,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
   `services.Add{Module}ChoiceLists()`. The tenant picks the lists with `new NewField(label, FieldType.Reference) { ChoiceLists = [new("order-team")] }`.
 - Change the values of a record that can have references with `fields.ChangeValuesAsync(workOrder, inputs)`. `ChangeFields` refuses a
   new reference. `ListChoicesAsync` fills the picker, and `ReadValuesAsync` returns `IsAvailable` for a person who left the list.
-- Mark a list with `WhenGone = WhenGone.Clear` and call `ClearGoneAsync` before the save of a change that empties the list, such as another client.
+- Mark a list with `[ChoiceList("client-contacts", WhenGone = WhenGone.Clear)]`. Call `ClearGoneAsync` before the save of a change that removes a
+  chosen person from the list, such as another client of the work order.
 - A tenant makes types of a record, such as "Repair" for a work order, with `[Extensible("Works.WorkOrder", HasRecordTypes = true)]` and
   `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `SetParentAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
   aggregate or table for such types. The generator writes `RecordType` and `ChangeRecordType(schema, recordType)`.

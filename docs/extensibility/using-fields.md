@@ -290,6 +290,9 @@ adds the field "Contact on site" to its work orders, and Rhea chooses Leo from t
 The application decides in code what a person can choose. A choice list is a class with the ids for one record, for example
 the team of a work order. The attribute `[ChoiceList]` gives the list a key.
 
+A property with `[Refines]` narrows the list per field. For example, one field sets `role` to `site-manager`, and its picker
+shows only the site managers of the team.
+
 **Works.Application/WorkOrders/TeamOfTheOrder.cs**
 
 ```csharp
@@ -307,9 +310,10 @@ public sealed class TeamOfTheOrder(IWorkOrderTeams teams) : IChoiceList<WorkOrde
 - The generator writes `services.AddWorksChoiceLists()`, which registers every class with `[ChoiceList]` in the project.
   [DDD12003](../diagnostics.md#ddd12003) reports a class that the generator cannot register.
 - The definition of a field stores the key `order-team`, so keep the key when the class gets another name.
-- `Kind` is the word before the id in the record. The default for `SeatId` is `seat`.
-- A tenant can set a property with `[Refines]` per field. With `role` set to `site-manager`, the picker shows only the site managers of the team.
-- `Group` separates lists that do not go together. A list of clients with `Group = "companies"` cannot be in one field with `order-team`.
+- `ChoiceListAttribute.Kind` is the word before the id in the record. The default for `SeatId` is `seat`.
+- `ChoiceListAttribute.Group` separates lists that do not go together. A list of clients with `[ChoiceList("clients", Group = "companies")]`
+  cannot be in one field with `order-team`.
+- The tenant sets a property with `[Refines]` when it picks the list for a field.
 - `query.Search` holds the text that a person typed, and `query.Only` holds the ids that the service checks. A list that ignores
   them stays correct, except that the picker then shows ids that do not match the text.
 
@@ -367,8 +371,14 @@ Leo leaves the team of the work order. The work order keeps the reference to Leo
 `false`. A form uses `IsAvailable` to show a notice next to the name. Rhea can still change the other fields, because the service checks only a
 new reference.
 
-A list with `WhenGone = WhenGone.Clear` is for a value that has no meaning after a change. For example, the list
-`client-contacts` has the contacts of the client of the work order. The handler that changes the client calls `ClearGoneAsync` and then
+The property `ChoiceListAttribute.WhenGone` has the value `Keep` by default. Set the property to `Clear` for a value that has no meaning after a
+change. For example, the list `client-contacts` has the contacts of the client of the work order:
+
+```csharp
+[ChoiceList("client-contacts", Kind = "contact", WhenGone = WhenGone.Clear)]
+```
+
+The handler that changes the client calls `ClearGoneAsync` and then
 saves the work order. The list gets the changed work order as its argument. A list that also reads tables sees only committed rows, because the lists
 run in a new service scope. The value stays when another list of the field still has the person.
 
