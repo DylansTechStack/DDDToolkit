@@ -6835,16 +6835,18 @@ Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtok
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, IDomainConnectClient, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-idomainconnectclient-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ListAsync(CancellationToken)`](#listasynccancellationtoken-4) | The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. |
 | [`LoginPolicyAsync(string, CancellationToken)`](#loginpolicyasyncstring-cancellationtoken) | The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. |
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain) | Adds an unverified domain to the current tenant, with a new verification token. |
 | [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken) | Looks up the TXT record of the domain's token and stores the result. |
+| [`FindConnectProviderAsync(TTenantDomainId, string?, CancellationToken)`](#findconnectproviderasyncttenantdomainid-string-cancellationtoken) | Finds the DNS provider that can add the TXT record of an unverified domain through Domain Connect. |
+| [`StartConnectAsync(TTenantDomainId, string?, Uri, CancellationToken)`](#startconnectasyncttenantdomainid-string-uri-cancellationtoken) | Makes the signed address at the DNS provider where the caller approves the TXT record of an unverified domain. |
 | [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken) | Switches SSO on or off for a domain. |
 | [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken) | Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. |
 | [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken) | Removes a domain from the current tenant. |
 
-#### `TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`
+#### `TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, IDomainConnectClient, TimeProvider)`
 
 ```csharp
 public TenantDomainService(
@@ -6853,6 +6855,7 @@ public TenantDomainService(
     TenancyCatalogue catalogue,
     TenancyDomainOptions<TTenantDomainId> domainOptions,
     IDomainTxtLookup lookup,
+    IDomainConnectClient connect,
     TimeProvider clock)
 ```
 
@@ -6865,6 +6868,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `catalogue`: The permissions asked for.
 - `domainOptions`: The token prefix and the time between two checks.
 - `lookup`: The TXT lookup.
+- `connect`: The client for Domain Connect.
 - `clock`: What "now" is.
 
 #### `ListAsync(CancellationToken)`
@@ -6978,6 +6982,69 @@ The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `
 ```csharp
 var checkedDomain = await domains.CheckAsync(command.Domain, cancellationToken);
 // checkedDomain.LastCheckResult is Verified once the record is in DNS.
+```
+
+#### `FindConnectProviderAsync(TTenantDomainId, string?, CancellationToken)`
+
+```csharp
+public Task<Result<string?>> FindConnectProviderAsync(
+    TTenantDomainId domain,
+    string? verifiedAddress,
+    CancellationToken cancellationToken)
+```
+
+Finds the DNS provider that can add the TXT record of an unverified domain through Domain Connect. Your screen shows a button with the name of the provider, or the token when there is no provider. The method sends requests to DNS and to the provider.
+
+**Parameters**
+
+- `domain`: The domain.
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. Tenancy cannot check the verification, so pass no address that a person typed.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: The name of the provider, or `null` when [`TenancyDomainOptions.Connect`](#tenancydomainoptionsttenantdomainid) is not set, when the domain is verified, when the address is not on the domain, or when no provider in [`DomainConnectOptions.Providers`](#domainconnectoptions) has the domain.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`.
+
+**Example**
+
+```csharp
+var provider = await domains.FindConnectProviderAsync(query.Domain, user.Email, cancellationToken);
+// provider.Value is "Cloudflare", or null.
+```
+
+#### `StartConnectAsync(TTenantDomainId, string?, Uri, CancellationToken)`
+
+```csharp
+public Task<Result<Uri>> StartConnectAsync(
+    TTenantDomainId domain,
+    string? verifiedAddress,
+    Uri returnTo,
+    CancellationToken cancellationToken)
+```
+
+Makes the signed address at the DNS provider where the caller approves the TXT record of an unverified domain. The provider sends the caller back to `returnTo`. The page there calls [`ITenantDomainService.CheckAsync`](#checkasyncttenantdomainid-cancellationtoken-1), because the return itself proves nothing.
+
+The caller needs a verified address on the domain. Without that rule, a tenant could claim the domain of another company and send the signed address to the administrator of that company.
+
+**Parameters**
+
+- `domain`: The domain.
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
+- `returnTo`: The absolute address of the page of your application, from its configuration.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: The address, to open in the browser of the caller.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.Connect-OtherAddress` without a verified address on the domain, `Tenancy.Domain.Connect-Unavailable` when no provider can add the record or the domain is verified.
+
+**Example**
+
+```csharp
+var address = await domains.StartConnectAsync(command.Domain, user.Email, new Uri("https://app.harborworks.example/settings"), cancellationToken);
 ```
 
 #### `ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`
@@ -7123,6 +7190,123 @@ Looks up the TXT records of `domain` and compares each with `value`.
 
 **Returns**: [`DomainTxtLookupResult.Found`](#domaintxtlookupresult) when a record has the value, [`DomainTxtLookupResult.LookupFailed`](#domaintxtlookupresult) when no resolver answered, and [`DomainTxtLookupResult.NotFound`](#domaintxtlookupresult) otherwise.
 
+### `DomainConnectClient`
+
+```csharp
+public sealed class DomainConnectClient : IDomainConnectClient
+```
+
+The default [`IDomainConnectClient`](#idomainconnectclient), for the synchronous flow of Domain Connect (`draft-ietf-dconn-domainconnect`). [`FindAsync`](#findasyncdomainname-cancellationtoken) compares the TXT record `_domainconnect` of the domain with the addresses in [`DomainConnectOptions.Providers`](#domainconnectoptions) and calls only those addresses.
+
+The client uses the named `HttpClient` [`HttpClientName`](#domainconnectclient), so the host needs outbound HTTPS to the providers.
+
+| Member | Summary |
+|---|---|
+| `HttpClientName = "DTS.Tenancy.DomainConnect"` | The name of the `HttpClient` the client uses. |
+| [`DomainConnectClient(IHttpClientFactory, IDomainTxtLookup, DomainConnectOptions?, ILogger<DomainConnectClient>)`](#domainconnectclientihttpclientfactory-idomaintxtlookup-domainconnectoptions-iloggerdomainconnectclient) | Makes the client. |
+| [`FindAsync(DomainName, CancellationToken)`](#findasyncdomainname-cancellationtoken) | Finds the DNS provider of a domain when that provider accepted the template of the application. |
+| [`Sign(DomainConnection, DomainName, string, Uri)`](#signdomainconnection-domainname-string-uri) | Makes the signed address at the provider where a person approves the TXT record. |
+
+#### `DomainConnectClient(IHttpClientFactory, IDomainTxtLookup, DomainConnectOptions?, ILogger<DomainConnectClient>)`
+
+```csharp
+public DomainConnectClient(
+    IHttpClientFactory clients,
+    IDomainTxtLookup lookup,
+    DomainConnectOptions? options,
+    ILogger<DomainConnectClient> logger)
+```
+
+Makes the client. `AddTenancyDomains` calls it with the options of the application.
+
+**Parameters**
+
+- `clients`: Makes the named `HttpClient`.
+- `lookup`: Looks up the record `_domainconnect`.
+- `options`: The settings, or `null` when Domain Connect is off.
+- `logger`: Logs a provider that gives no answer.
+
+#### `FindAsync(DomainName, CancellationToken)`
+
+```csharp
+public Task<DomainConnection?> FindAsync(DomainName domain, CancellationToken cancellationToken)
+```
+
+Finds the DNS provider of a domain when that provider accepted the template of the application.
+
+**Parameters**
+
+- `domain`: The domain, such as `harborworks.example`.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: The provider, or `null` when Domain Connect is off, when the domain is at another provider, or when the provider gives no answer.
+
+#### `Sign(DomainConnection, DomainName, string, Uri)`
+
+```csharp
+public Uri Sign(
+    DomainConnection connection,
+    DomainName domain,
+    string verificationToken,
+    Uri returnTo)
+```
+
+Makes the signed address at the provider where a person approves the TXT record.
+
+**Parameters**
+
+- `connection`: The provider that [`IDomainConnectClient.FindAsync`](#findasyncdomainname-cancellationtoken-1) found.
+- `domain`: The domain.
+- `verificationToken`: The token of the domain, such as `dts-verify=3f9c0e7a…`. The address holds the part after the `=`.
+- `returnTo`: The page of the application that the provider sends the person back to.
+
+**Returns**: The address, to open in the browser of the person.
+
+### `IDomainConnectClient`
+
+```csharp
+public interface IDomainConnectClient
+```
+
+Finds the DNS provider of a domain and makes the signed address where a person approves the TXT record of the domain. `AddTenancyDomains` registers [`DomainConnectClient`](#domainconnectclient). A test registers its own client before that call.
+
+| Member | Summary |
+|---|---|
+| [`FindAsync(DomainName, CancellationToken)`](#findasyncdomainname-cancellationtoken-1) | Finds the DNS provider of a domain when that provider accepted the template of the application. |
+| [`Sign(DomainConnection, DomainName, string, Uri)`](#signdomainconnection-domainname-string-uri-1) | Makes the signed address at the provider where a person approves the TXT record. |
+
+#### `FindAsync(DomainName, CancellationToken)`
+
+```csharp
+Task<DomainConnection?> FindAsync(DomainName domain, CancellationToken cancellationToken)
+```
+
+Finds the DNS provider of a domain when that provider accepted the template of the application.
+
+**Parameters**
+
+- `domain`: The domain, such as `harborworks.example`.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: The provider, or `null` when Domain Connect is off, when the domain is at another provider, or when the provider gives no answer.
+
+#### `Sign(DomainConnection, DomainName, string, Uri)`
+
+```csharp
+Uri Sign(DomainConnection connection, DomainName domain, string verificationToken, Uri returnTo)
+```
+
+Makes the signed address at the provider where a person approves the TXT record.
+
+**Parameters**
+
+- `connection`: The provider that [`FindAsync`](#findasyncdomainname-cancellationtoken-1) found.
+- `domain`: The domain.
+- `verificationToken`: The token of the domain, such as `dts-verify=3f9c0e7a…`. The address holds the part after the `=`.
+- `returnTo`: The page of the application that the provider sends the person back to.
+
+**Returns**: The address, to open in the browser of the person.
+
 ### `IDomainTxtLookup`
 
 ```csharp
@@ -7179,6 +7363,8 @@ The interface of `TenantDomainService`, closed over the same classes. Your code 
 | [`LoginPolicyAsync(string, CancellationToken)`](#loginpolicyasyncstring-cancellationtoken-1) | The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. |
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain-1) | Adds an unverified domain to the current tenant, with a new verification token. |
 | [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken-1) | Looks up the TXT record of the domain's token and stores the result. |
+| [`FindConnectProviderAsync(TTenantDomainId, string?, CancellationToken)`](#findconnectproviderasyncttenantdomainid-string-cancellationtoken-1) | Finds the DNS provider that can add the TXT record of an unverified domain through Domain Connect. |
+| [`StartConnectAsync(TTenantDomainId, string?, Uri, CancellationToken)`](#startconnectasyncttenantdomainid-string-uri-cancellationtoken-1) | Makes the signed address at the DNS provider where the caller approves the TXT record of an unverified domain. |
 | [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken-1) | Switches SSO on or off for a domain. |
 | [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken-1) | Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. |
 | [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken-1) | Removes a domain from the current tenant. |
@@ -7292,6 +7478,69 @@ var checkedDomain = await domains.CheckAsync(command.Domain, cancellationToken);
 // checkedDomain.LastCheckResult is Verified once the record is in DNS.
 ```
 
+#### `FindConnectProviderAsync(TTenantDomainId, string?, CancellationToken)`
+
+```csharp
+Task<Result<string?>> FindConnectProviderAsync(
+    TTenantDomainId domain,
+    string? verifiedAddress,
+    CancellationToken cancellationToken)
+```
+
+Finds the DNS provider that can add the TXT record of an unverified domain through Domain Connect. Your screen shows a button with the name of the provider, or the token when there is no provider. The method sends requests to DNS and to the provider.
+
+**Parameters**
+
+- `domain`: The domain.
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. Tenancy cannot check the verification, so pass no address that a person typed.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: The name of the provider, or `null` when [`TenancyDomainOptions.Connect`](#tenancydomainoptionsttenantdomainid) is not set, when the domain is verified, when the address is not on the domain, or when no provider in [`DomainConnectOptions.Providers`](#domainconnectoptions) has the domain.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`.
+
+**Example**
+
+```csharp
+var provider = await domains.FindConnectProviderAsync(query.Domain, user.Email, cancellationToken);
+// provider.Value is "Cloudflare", or null.
+```
+
+#### `StartConnectAsync(TTenantDomainId, string?, Uri, CancellationToken)`
+
+```csharp
+Task<Result<Uri>> StartConnectAsync(
+    TTenantDomainId domain,
+    string? verifiedAddress,
+    Uri returnTo,
+    CancellationToken cancellationToken)
+```
+
+Makes the signed address at the DNS provider where the caller approves the TXT record of an unverified domain. The provider sends the caller back to `returnTo`. The page there calls [`CheckAsync`](#checkasyncttenantdomainid-cancellationtoken-1), because the return itself proves nothing.
+
+The caller needs a verified address on the domain. Without that rule, a tenant could claim the domain of another company and send the signed address to the administrator of that company.
+
+**Parameters**
+
+- `domain`: The domain.
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
+- `returnTo`: The absolute address of the page of your application, from its configuration.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: The address, to open in the browser of the caller.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.Connect-OtherAddress` without a verified address on the domain, `Tenancy.Domain.Connect-Unavailable` when no provider can add the record or the domain is verified.
+
+**Example**
+
+```csharp
+var address = await domains.StartConnectAsync(command.Domain, user.Email, new Uri("https://app.harborworks.example/settings"), cancellationToken);
+```
+
 #### `ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`
 
 ```csharp
@@ -7378,6 +7627,33 @@ The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`.
 ```csharp
 await domains.RemoveAsync(command.Domain, cancellationToken);
 ```
+
+### `DomainConnection`
+
+```csharp
+public sealed record DomainConnection
+```
+
+A domain at a DNS provider that accepted the template of the application.
+
+| Member | Summary |
+|---|---|
+| [`DomainConnection(string, Uri)`](#domainconnectionstring-uri) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string ProviderName { get; init; }` | The name of the provider, such as `Cloudflare`. |
+| `Uri ApplyAddress { get; init; }` | The start of the address where a person approves a template, from the settings of the provider. |
+
+#### `DomainConnection(string, Uri)`
+
+```csharp
+public DomainConnection(string ProviderName, Uri ApplyAddress)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `ProviderName`: The name of the provider, such as `Cloudflare`.
+- `ApplyAddress`: The start of the address where a person approves a template, from the settings of the provider.
 
 ### `LoginPolicy<TTenantId>`
 
@@ -9259,6 +9535,28 @@ Adds a new request to the unit of work.
 
 What a host registers, from all three packages: Tenancy's services and options, the access checks of a module's requests, and Postgres. The calls in a context's model that map Tenancy's tables are with Entity Framework, under [Mapping](entity-framework.md#mapping).
 
+### `DomainConnectOptions`
+
+```csharp
+public sealed class DomainConnectOptions
+```
+
+Namespace `DTS.Tenancy`.
+
+The settings for Domain Connect, the open protocol with which a DNS provider adds the TXT record of a domain after the person approves the record there. Set [`TenancyDomainOptions.Connect`](#tenancydomainoptionsttenantdomainid) to turn Domain Connect on.
+
+Domain Connect needs a template of your application that the DNS provider accepted. The template holds one TXT record at the domain, such as `dts-verify=%token%`, with the prefix of [`TenancyDomainOptions.TokenPrefix`](#tenancydomainoptionsttenantdomainid).
+
+| Member | Summary |
+|---|---|
+| `string ProviderId { get; set; }` | The `providerId` of your template, such as `harborworks.example`. |
+| `string ServiceId { get; set; }` | The `serviceId` of your template, such as `domain-verification`. |
+| `string TokenVariable { get; set; }` | The variable of the template that takes the part of the verification token after the `=`. The default is `token`. |
+| `string KeyName { get; set; }` | The DNS label of the TXT record with your public key. The record stands below the `syncPubKeyDomain` of the template. The default is `_dcpubkeyv1`. A new key gets another label, so the old key works until you remove its record. |
+| `string PrivateKey { get; set; }` | The RSA private key in PEM form that signs each request with RS256. The key has at least 2048 bits. Read the key from a secret store. No log message and no exception of Tenancy contains the key. |
+| `IList<DomainConnectProvider> Providers { get; }` | The DNS providers that Tenancy sends a request to. The default is Cloudflare. A domain at a provider that is not in this list gets no provider, so a DNS record of a stranger cannot choose the address that your server calls. |
+| `TimeSpan Timeout { get; set; }` | The time one request to a provider gets. The default is 5 seconds. |
+
 ### `TenancyDomainOptions<TTenantDomainId>`
 
 ```csharp
@@ -9280,6 +9578,7 @@ The settings of tenant domains, set in the configure callback of `AddTenancyDoma
 | `TimeSpan CheckInterval { get; set; }` | The time between two checks of one domain. The default is 30 seconds. |
 | `IList<Uri> Resolvers { get; }` | The DNS-over-HTTPS resolvers that [`DnsOverHttpsTxtLookup`](#dnsoverhttpstxtlookup) asks, each the address of its JSON API. The default asks Cloudflare and Google. A record that one of them returns counts. |
 | `TimeSpan ResolverTimeout { get; set; }` | The time one resolver gets to answer. The default is 5 seconds. |
+| `DomainConnectOptions? Connect { get; set; }` | The settings for Domain Connect, with which a DNS provider adds the TXT record after the person approves the record there. The default is `null`, so every person places the TXT record by hand. |
 
 ### `TenancyInvitationOptions<TInvitationId>`
 
@@ -9482,12 +9781,12 @@ public static IServiceCollection AddTenancyDomainsCore<TTenant, TTenantId, TOrga
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
-Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. That package calls this itself. Call it after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid). It registers [`DnsOverHttpsTxtLookup`](#dnsoverhttpstxtlookup) as the [`IDomainTxtLookup`](#idomaintxtlookup), with its named `HttpClient`, unless a lookup is registered already.
+Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. That package calls this itself. Call it after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid). It registers [`DnsOverHttpsTxtLookup`](#dnsoverhttpstxtlookup) as the [`IDomainTxtLookup`](#idomaintxtlookup) and [`DomainConnectClient`](#domainconnectclient) as the [`IDomainConnectClient`](#idomainconnectclient), each with its named `HttpClient`, unless the application registered its own.
 
 **Parameters**
 
 - `services`: The service collection.
-- `configure`: Changes the token prefix, the time between two checks or the resolvers; leave it out to keep the defaults.
+- `configure`: Changes the token prefix, the time between two checks, the resolvers or Domain Connect; leave it out to keep the defaults.
 
 **Exceptions**
 
@@ -9629,6 +9928,36 @@ It is a call of its own, and not a start-up check: a check reads and changes not
 **Exceptions**
 
 - `ArgumentNullException`: `services` is null.
+
+### `DomainConnectProvider`
+
+```csharp
+public sealed record DomainConnectProvider
+```
+
+Namespace `DTS.Tenancy`.
+
+A DNS provider that supports Domain Connect.
+
+| Member | Summary |
+|---|---|
+| [`DomainConnectProvider(string, Uri)`](#domainconnectproviderstring-uri) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string Name { get; init; }` | The name that your screen shows, such as `Cloudflare`. |
+| `Uri Address { get; init; }` | The address of the Domain Connect API of the provider, without `/v2`. A domain at the provider has this address without `https://` in the TXT record `_domainconnect`. |
+| `static DomainConnectProvider Cloudflare { get; }` | Cloudflare. |
+
+#### `DomainConnectProvider(string, Uri)`
+
+```csharp
+public DomainConnectProvider(string Name, Uri Address)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Name`: The name that your screen shows, such as `Cloudflare`.
+- `Address`: The address of the Domain Connect API of the provider, without `/v2`. A domain at the provider has this address without `https://` in the TXT record `_domainconnect`.
 
 ### `TenancyDbContextOptionsExtensions`
 
