@@ -10,11 +10,24 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.99.0] - 2026-12-31
+
+DTS Pro 0.99.0 comes out after this release. The core has no change of its code since 0.94.1.
+
 ### Added
 
 - The Extensibility pages and the agent skill describe `FieldType.Reference`, `[ChoiceList]` and `IChoiceList<TRecord, TId>` of DTS Pro. A
   field of a tenant can refer to a seat, a client or a contact.
 - The diagnostics page and the agent skill describe DDD12003.
+
+## [0.98.0] - 2026-12-31
+
+DTS Pro 0.98.0 comes out after this release. The core has no change of its code since 0.94.1.
+
+### Added
+
+- The pages `docs/realtime/overview.md` and `docs/realtime/using-realtime.md` describe `[Realtime(Tenant = nameof(Id))]` of DTS Pro, for an
+  aggregate whose key is the id of the tenant. The agent skill describes the argument too.
 
 ## [0.97.0] - 2026-12-30
 

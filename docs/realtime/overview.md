@@ -21,7 +21,8 @@ on that query and returns the object or `null`.
 - **After the commit.** The outbox hands the changes of a save to the subscription after the commit. A rolled back save
   sends nothing.
 - **Per tenant.** A subscriber gets the changes of the tenant that the caller works in. `changes` refuses another tenant
-  with `Realtime.Tenant.Other`.
+  with `Realtime.Tenant.Other`. The tenant of a change is the property `TenantId` of the aggregate. An aggregate whose key is
+  the id of the tenant, such as the organization, names its key with `[Realtime(Tenant = nameof(Id))]`.
 - **Catch-up.** `changes(after, first)` returns the last change of each object after a cursor, oldest first. On Postgres the
   reader returns a change only when every transaction that started earlier has ended, so a client that keeps its cursor
   misses no change.
