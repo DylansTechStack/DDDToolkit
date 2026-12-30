@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `SupabaseStorage` sends a request again when the connection to Storage breaks, after 200 milliseconds and after one second.
+  Before this change one broken connection failed the call, and a background job that stored a file waited for its next attempt.
+
 ## [0.94.0] - 2026-12-29
 
 ### Added
