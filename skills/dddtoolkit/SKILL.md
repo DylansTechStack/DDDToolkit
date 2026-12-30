@@ -627,6 +627,7 @@ A screen that shows changes while it is open uses Realtime of DTS Pro (`DylansTe
 a trigger or a subscription per type by hand.
 
 - Mark the aggregate root with `[Realtime]`, or `[Realtime(RemovedWhen = nameof(ArchivedAt))]` for an aggregate that is archived.
+  An aggregate whose key is the id of the tenant, such as the organization, takes `[Realtime(Tenant = nameof(Id))]`.
   `[Realtime(Store = false)]` writes no row and sends the change only to `nodeChanges`. Use it for a list that grows without
   limit. A client that was offline reads the complete list again.
 - Map the table with `modelBuilder.AddRealtimeChanges(Database, change => change.ToTable("ProjectsChanges"))` and register

@@ -28,6 +28,9 @@ public sealed partial class Project
 - `[Realtime(RemovedWhen = nameof(ArchivedAt))]` names a property that marks the aggregate as removed without a delete. A save
   that sets the mark writes `REMOVED`. A save that clears the mark writes `ADDED`. Without `RemovedWhen` only a delete writes
   `REMOVED`.
+- `[Realtime(Tenant = nameof(Id))]` names the property with the id of the tenant, for an aggregate without a property `TenantId`.
+  An example is the class of the application with `[OrganizationAggregate]`, because its key is the id of the tenant. A change
+  without a tenant reaches no subscriber.
 - `Store = false` writes no row to the table `Changes`. The subscription still gets the change.
 
 ## Map the table and register the recorder
