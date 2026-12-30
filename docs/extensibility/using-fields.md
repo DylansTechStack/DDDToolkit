@@ -504,6 +504,7 @@ query {
 | `Extensibility.Field.Key-Taken` | Another field with the key belongs to one of the record types. A removed field keeps its key. |
 | `Extensibility.RecordType.Unknown` | The tenant has no record type with the key. |
 | `Extensibility.RecordType.Archived` | The record type is archived, so the record cannot get the type. |
+| `Extensibility.RecordType.Parent-Refused` | The type above is a subtype, or the type has subtypes. A subtype has no subtypes. |
 | `Extensibility.RecordType.Duplicate` | Another record type has the label. |
 | `Extensibility.RecordType.Limit-Reached` | The tenant added 100 record types to the record kind. |
 | `Extensibility.RecordType.Key-Invalid` | The key of a type of the application is empty or has more than 100 characters. |
