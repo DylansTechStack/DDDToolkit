@@ -67,6 +67,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `DomainNotVerified = "Tenancy.Domain.NotVerified"` | The sign-in through an identity provider is switched on for a domain that no check verified. Argument: `Domain`. |
 | `DomainCheckTooSoon = "Tenancy.Domain.Check-TooSoon"` | A domain is checked again before the interval since its last check has passed. Argument: `RetryAfterSeconds`, the whole seconds until a check may run. |
 | `DomainVerifiedElsewhere = "Tenancy.Domain.VerifiedElsewhere"` | Two tenants verify the same domain at the same moment, and the unique index on verified domains refuses the second save. A new check of the second tenant's domain gives `VerifiedElsewhere`. |
+| `DomainConnectUnavailable = "Tenancy.Domain.Connect-Unavailable"` | The DNS provider of the domain cannot add the TXT record: Domain Connect is off, the provider did not accept the template, or the domain is verified already. |
+| `DomainConnectOtherAddress = "Tenancy.Domain.Connect-OtherAddress"` | The caller starts Domain Connect without a verified address on the domain. Argument: `Domain`. |
 | `JoinRequestAlreadyPending = "Tenancy.JoinRequest.AlreadyPending"` | The caller has a pending request to join the tenant already. |
 | `JoinRequestState = "Tenancy.JoinRequest.State"` | The call approves, declines or withdraws a join request that is not pending. Arguments: `State` and `Action`. |
 | `IdentityHasSeat = "Tenancy.Seat.Identity-HasSeat"` | The person already has a seat in the tenant. |
@@ -292,6 +294,44 @@ public DomainCheckTooSoon(int RetryAfterSeconds)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
+
+### `TenancyErrors.DomainConnectOtherAddress`
+
+```csharp
+public sealed record DomainConnectOtherAddress : NotPermittedError
+```
+
+The caller starts Domain Connect without a verified address on the domain. Argument: `Domain`.
+
+| Member | Summary |
+|---|---|
+| [`DomainConnectOtherAddress(object?)`](#domainconnectotheraddressobject) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `object? Domain { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Connect-OtherAddress`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `DomainConnectOtherAddress(object?)`
+
+```csharp
+public DomainConnectOtherAddress(object? Domain)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+### `TenancyErrors.DomainConnectUnavailable`
+
+```csharp
+public sealed record DomainConnectUnavailable : ConflictError
+```
+
+The DNS provider of the domain cannot add the TXT record: Domain Connect is off, the provider did not accept the template, or the domain is verified already.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Connect-Unavailable`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
 ### `TenancyErrors.DomainInvalid`
 

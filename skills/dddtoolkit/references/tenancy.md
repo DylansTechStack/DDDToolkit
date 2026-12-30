@@ -479,6 +479,11 @@ public sealed partial class ShopSeat
   with more than one recipient. To show the mail status of a page of invitations, a DataLoader calls
   `ICommunicationRepositories.ListDeliveriesAboutAsync(subjectKind, subjectIds, typeKeys)` once per batch. One statement
   reads the deliveries of all invitations, each with its notification.
+- **Domain Connect** lets the DNS provider add the TXT record of a tenant domain after the person approves the record there. Set
+  `options.Connect = new DomainConnectOptions { ProviderId = ..., ServiceId = ..., PrivateKey = ... }` in `AddTenancyDomains`. The default is off, and
+  `Providers` holds Cloudflare. `domains.FindConnectProviderAsync(domain, user.Email, ct)` returns the name of the provider or `null`.
+  `domains.StartConnectAsync(domain, user.Email, returnTo, ct)` returns the signed address, and refuses a caller without a verified address on the domain.
+  The page at `returnTo` calls `CheckAsync`. The DNS provider must first accept a template of the application.
 - **Joining through a verified domain** is optional and needs the tenant domains. Declare
   `[JoinRequestAggregate<JoinRequestId>] partial class JoinRequest`, and call `modelBuilder.AddTenancyJoinRequests(database:
   Database)`, `services.AddTenancyJoinRequests<TContext>()` and `outbox.AddTenancyJoinRequestEvents()`, each after its call for

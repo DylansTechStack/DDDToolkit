@@ -88,6 +88,7 @@ The options of `TenancyDomainOptions` and their defaults:
 | `CheckInterval` | 30 seconds | The time between two checks of one domain. |
 | `Resolvers` | Cloudflare and Google | The DNS-over-HTTPS resolvers the lookup asks, each the address of its JSON API. |
 | `ResolverTimeout` | 5 seconds | The time one resolver gets to answer. |
+| `Connect` | `null` | The settings for [Domain Connect](#adding-the-record-with-domain-connect). |
 
 ## Adding and checking a domain
 
@@ -120,6 +121,84 @@ public sealed class CheckDomainHandler(ITenantDomainService domains) : IResultCo
 - `FindAsync` of the lookup takes the domain as a `DomainName` and the value of the token as text.
 - Two checks at two tenants can find the record at the same moment. The filtered unique index then refuses the
   second save with `Tenancy.Domain.VerifiedElsewhere`.
+
+## Adding the record with Domain Connect
+
+Domain Connect is an open protocol of DNS providers. With Domain Connect, Ada does not copy the TXT record. She clicks a button, approves the
+record at her DNS provider, and returns to your application. Domain Connect is off until you set `Connect`.
+
+The diagram shows the steps (purple: the methods of `TenantDomainService`; green: the domain is verified; grey: the DNS provider).
+
+```mermaid
+flowchart LR
+    find["<b>FindConnectProviderAsync</b><br/><small>Cloudflare</small>"] --> start["<b>StartConnectAsync</b><br/><small>signed address</small>"]
+    start --> provider["<b>DNS provider</b><br/><small>Ada approves the record</small>"]
+    provider -->|"back to returnTo"| check["<b>CheckAsync</b><br/><small>reads DNS</small>"]
+    check --> verified["<b>Verified</b><br/><small>VerifiedAt set</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class find,start,check strong
+    class verified good
+    class provider muted
+```
+
+```csharp
+services.AddTenancyDomains<HarborTenancyContext>(options =>
+{
+    options.TokenPrefix = "harbor-verify";
+    options.Connect = new DomainConnectOptions
+    {
+        ProviderId = "harborworks.example",
+        ServiceId = "domain-verification",
+        PrivateKey = configuration["DomainConnect:PrivateKey"]!,
+    };
+});
+```
+
+You need three things before a DNS provider accepts a request:
+
+1. A template in the [public list of templates](https://github.com/Domain-Connect/Templates). The template has the `providerId` and
+   the `serviceId` of your options, a `syncPubKeyDomain`, and one TXT record at `@` with the data `harbor-verify=%token%`.
+2. A TXT record with your public RSA key at `_dcpubkeyv1` below the `syncPubKeyDomain`. `KeyName` changes the label.
+3. The acceptance of the DNS provider. [Cloudflare](https://developers.cloudflare.com/dns/reference/domain-connect/) asks for an e-mail.
+
+| Option of `DomainConnectOptions` | Default | What it sets |
+|---|---|---|
+| `ProviderId`, `ServiceId` | none | The names of your template. |
+| `PrivateKey` | none | The RSA private key in PEM form, of at least 2048 bits. Read the key from a secret store. |
+| `TokenVariable` | `token` | The variable of the template that takes the part of the token after the `=`. |
+| `KeyName` | `_dcpubkeyv1` | The DNS label of your public key. |
+| `Providers` | Cloudflare | The providers that Tenancy calls. A domain at another provider gets no provider. |
+| `Timeout` | 5 seconds | The time the provider gets to answer. |
+
+`FindConnectProviderAsync` returns the name of the provider for your button. The method returns `null` in these cases, and your screen then
+shows the token:
+
+- `Connect` is not set, or the domain is verified.
+- The address of the caller is not on the domain.
+- The TXT record `_domainconnect` of the domain names no provider in `Providers`.
+- The provider did not accept the template, or gives no answer.
+
+`StartConnectAsync` returns the signed address at the provider. Open the address in the browser of the caller.
+
+```csharp
+public sealed class StartDomainConnectCommandHandler(ITenantDomainService domains, ICurrentUser user, DomainConnectPage page)
+    : IResultCommandHandler<StartDomainConnectCommand, Uri>
+{
+    public async ValueTask<Result<Uri>> Handle(StartDomainConnectCommand command, CancellationToken cancellationToken)
+        => await domains.StartConnectAsync(command.Domain, user.Email, page.Address, cancellationToken);
+}
+```
+
+- The caller needs an address on the domain. Ada with `ada@harborworks.example` can start Domain Connect for `harborworks.example`. Without this
+  rule, a tenant could add the domain of South Bay and send the signed address to the administrator of South Bay. One click there would verify
+  the domain for the wrong tenant.
+- Pass an address that your identity provider verified. Tenancy cannot check the verification.
+- Take `returnTo` from your configuration. The page at `returnTo` calls `CheckAsync`. Only the TXT record in DNS verifies the domain.
+- Tenancy calls the addresses in `Providers` only. The record `_domainconnect` is written by a stranger, so Tenancy compares the record and does
+  not call the address in the record.
+- Register your own `IDomainConnectClient` before `AddTenancyDomains` to replace the client, for example in a test.
 
 ## SSO and the login policy
 
@@ -173,6 +252,8 @@ The reference lists every member of `TenantDomainService` ([Tenant domains](refe
 | `Tenancy.Domain.JoinTarget-Required` | A join policy other than `Closed` has no unit or no role. |
 | `Tenancy.Role.NotForUnit` | The role of the join policy has the audience `RoleAudience.Resource`. |
 | `Tenancy.Domain.Check-TooSoon` | The domain was checked less than `CheckInterval` ago. |
+| `Tenancy.Domain.Connect-Unavailable` | `StartConnectAsync` finds no provider that can add the record, or the domain is verified. |
+| `Tenancy.Domain.Connect-OtherAddress` | The caller of `StartConnectAsync` has no verified address on the domain. |
 | `Tenancy.Domain.VerifiedElsewhere` | The save of a verification found the domain verified at another tenant. |
 
 ## Events

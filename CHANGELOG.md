@@ -10,6 +10,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.96.0] - 2026-12-30
+
+DTS Pro 0.96.0 comes out after this release. The core has no change of its code since 0.94.1.
+
+### Added
+
+- The page `docs/tenancy/domains.md` describes Domain Connect of DTS Pro: `TenancyDomainOptions.Connect`,
+  `FindConnectProviderAsync` and `StartConnectAsync`. The reference pages and the agent skill describe them too.
+
 ## [0.95.0] - 2026-12-30
 
 DTS Pro 0.95.0 comes out after this release. The core has no change of its code since 0.94.1.
