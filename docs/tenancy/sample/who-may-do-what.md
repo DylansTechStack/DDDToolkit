@@ -766,6 +766,8 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
 | `GET /tenancy/domains` | `TenantDomains` | The tenant's domains. A caller without `tenancy.settings.manage` gets an empty list. |
 | `POST /tenancy/domains` | `AddDomain` | The new domain with its verification token. The body is `{ domain }`. |
 | `POST /tenancy/domains/{id}/check` | `CheckDomain` | The domain with the result of the TXT lookup. |
+| `GET /tenancy/domains/{id}/connect` | `GetDomainConnectProviderQuery` | The DNS provider that can add the TXT record, or `null`. |
+| `POST /tenancy/domains/{id}/connect` | `StartDomainConnectCommand` | The address where the caller approves the TXT record. |
 | `PUT /tenancy/domains/{id}/sso` | `ChangeDomainSso` | The domain with SSO on or off. The body is `{ enforced }`. |
 | `PUT /tenancy/domains/{id}/join-policy` | `ChangeDomainJoinPolicyCommand` | The domain with its join policy. The body is `{ policy, unitId, roleKey }`. |
 | `DELETE /tenancy/domains/{id}` | `RemoveDomain` | The domain as it was before the removal. |
@@ -773,11 +775,13 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
 
 - The commands require `tenancy.settings.manage` for the whole tenant. Ada holds this permission as Harbor Works'
   administrator. Rhea does not, so `POST /tenancy/domains` refuses her with `Tenancy.NotPermitted`.
+- The host turns [Domain Connect](../domains.md#adding-the-record-with-domain-connect) on when the setting `DomainConnect:PrivateKey` has an
+  RSA key. The setting `DomainConnect:ReturnTo` is the page that the DNS provider sends the person back to.
 - `GetLoginPolicy` declares `[AllowAnonymous]`. The host maps `POST /sign-in/policy` outside every group that requires
   a token, because the sign-in screen sends it before the person signs in. It is the one route of the sample without a
   token.
 - The address travels in the request body. A server's log keeps the path and the query string.
-- The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainSsoChange`,
+- The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainConnectStart`, `domainSsoChange`,
   `domainJoinPolicyChange` and `domainRemove`. The sign-in policy has no GraphQL field, because `/graphql` requires a token.
 
 ## Join requests
