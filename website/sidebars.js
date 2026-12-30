@@ -169,6 +169,7 @@ const sidebars = {
           items: [
             { type: 'doc', id: 'extensibility/overview', label: 'Overview' },
             { type: 'doc', id: 'extensibility/using-fields', label: 'Declaring and changing fields' },
+            { type: 'doc', id: 'extensibility/record-types', label: 'Record types' },
           ],
         },
         {
