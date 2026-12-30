@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.97.0] - 2026-12-30
+
+DTS Pro 0.97.0 comes out after this release. The core has no change of its code since 0.94.1.
+
 ### Added
 
 - The page `docs/extensibility/record-types.md` describes the subtypes of a record type in DTS Pro: `NewRecordType.Parent`, `SetParentAsync`
