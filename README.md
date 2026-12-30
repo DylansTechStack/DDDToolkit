@@ -148,6 +148,7 @@ public partial class Order { }
 | [Mail colours and logo slots](docs/branding/mail-colours-and-logos.md) | `MailPalette` for the colours of a mail, and `BrandImageSlots` for the logo that replaces a missing logo |
 | [Extensibility](docs/extensibility/overview.md) | A supporting domain for customizable fields per tenant: its scope, its packages and how the pieces connect |
 | [Declaring and changing fields](docs/extensibility/using-fields.md) | The classes, the tables, `IFieldService`, the filters, the GraphQL types and the errors |
+| [Record types](docs/extensibility/record-types.md) | How a tenant makes types of a record with `HasRecordTypes` and `IRecordTypeService`, and chooses the types of a field. |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |
 | [Communication](docs/communication/overview.md) | A supporting domain for the messages an application sends: `MailService`, your own `IMailTransport`, secret mails, and the start-up checks |

@@ -786,11 +786,17 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
   Use this type for an address instead of four text fields.
 - A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
   of units with their symbols in the application, and check the key against the list.
-- `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
+- A tenant makes types of a record, such as "Repair" for a work order, with `[Extensible("Works.WorkOrder", HasRecordTypes = true)]` and
+  `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
+  aggregate or table for such types. The generator writes `RecordType` and `ChangeRecordType(schema, recordType)`.
+- A field belongs to every record or to one or more types: `new NewField(label, type) { RecordTypes = ["repair"] }`, and
+  `SetRecordTypesAsync(field, recordTypes)` of the field service. Pass `workOrder.RecordType` to `schema.Read` and `schema.For`. A record
+  keeps its values when its type changes, and `schema.ReadOfOtherRecordTypes` returns the values that the type does not show.
+- Types in code of the application need no `HasRecordTypes`. Pass the key: `ChangeFields(schema, inputs, recordType: "pump")`.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
   source schema of a gateway.
-- Full pages: `extensibility/overview` and `extensibility/using-fields`.
+- Full pages: `extensibility/overview`, `extensibility/using-fields` and `extensibility/record-types`.
 
 ## Clients
 

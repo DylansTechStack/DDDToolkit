@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The page `docs/extensibility/record-types.md` describes the record types of Extensibility of DTS Pro: `HasRecordTypes`,
+  `IRecordTypeService`, `ChangeRecordType` and `SetRecordTypesAsync`. The agent skill and DDD12001 describe them too.
+
 ## [0.94.1] - 2026-12-30
 
 ### Fixed
