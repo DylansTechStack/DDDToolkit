@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 
 namespace DTS.DDD.Storage.Supabase;
@@ -15,12 +16,19 @@ namespace DTS.DDD.Storage.Supabase;
 /// <c>authenticated</c> gives a client nothing else.
 /// </para>
 /// <para>
-/// The client follows no redirect, so the key goes to Storage's address only. It retries nothing and logs nothing. The
-/// key travels in the headers <c>apikey</c> and <c>Authorization</c>, and never in a URL.
+/// The client follows no redirect, so the key goes to Storage's address only. The client logs nothing. The key travels
+/// in the headers <c>apikey</c> and <c>Authorization</c>, and never in a URL.
+/// </para>
+/// <para>
+/// When the connection to Storage breaks, the client sends the request again, at most two times: after 200 milliseconds
+/// and after one second. The client does not send a request again after an answer of Storage or after a timeout.
 /// </para>
 /// </remarks>
 public sealed class SupabaseStorage : IObjectStorage, IDisposable
 {
+    // The waits before the second and the third attempt of a request whose connection broke.
+    private static readonly TimeSpan[] Waits = [TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1)];
+
     private readonly HttpClient _http;
     private readonly Uri _storage;
 
@@ -58,9 +66,8 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     /// <exception cref="SupabaseStorageException">Storage refused, for example because the bucket does not exist.</exception>
     public async Task<SignedUpload> CreateUploadUrlAsync(StorageObject storageObject, bool overwrite, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, Route($"object/upload/sign/{storageObject.Bucket}/{Escaped(storageObject)}"));
-        request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
-        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var answer = await SendAsync(
+            () => Upserting(HttpMethod.Post, $"object/upload/sign/{storageObject.Bucket}/{Escaped(storageObject)}", content: null, overwrite), cancellationToken).ConfigureAwait(false);
         answer.ThrowUnlessSucceeded("signing an upload URL");
 
         using var json = JsonDocument.Parse(answer.Body);
@@ -85,8 +92,8 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
         foreach (var bucket in objects.Distinct().GroupBy(o => o.Bucket))
         {
             var body = JsonSerializer.SerializeToUtf8Bytes(new { expiresIn = (int)lifetime.TotalSeconds, paths = bucket.Select(o => o.Path).ToArray() });
-            using var request = new HttpRequestMessage(HttpMethod.Post, Route("object/sign/" + bucket.Key)) { Content = JsonContent(body) };
-            var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var answer = await SendAsync(
+                () => new HttpRequestMessage(HttpMethod.Post, Route("object/sign/" + bucket.Key)) { Content = JsonContent(body) }, cancellationToken).ConfigureAwait(false);
             answer.ThrowUnlessSucceeded("signing read URLs");
 
             using var json = JsonDocument.Parse(answer.Body);
@@ -111,8 +118,8 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     /// <exception cref="SupabaseStorageException">Storage refused, for example because the bucket does not exist.</exception>
     public async Task<StorageObjectInfo?> GetInfoAsync(StorageObject storageObject, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, Route($"object/info/authenticated/{storageObject.Bucket}/{Escaped(storageObject)}"));
-        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var answer = await SendAsync(
+            () => new HttpRequestMessage(HttpMethod.Get, Route($"object/info/authenticated/{storageObject.Bucket}/{Escaped(storageObject)}")), cancellationToken).ConfigureAwait(false);
         if (answer.IsNotFound)
         {
             return null;
@@ -157,11 +164,15 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     /// <exception cref="SupabaseStorageException">
     /// Storage refused, or answered a range after the start with the complete object. The method then reads no byte of the body.
     /// </exception>
-    public async Task<byte[]?> ReadRangeAsync(StorageObject storageObject, long offset, int length, CancellationToken cancellationToken)
+    public Task<byte[]?> ReadRangeAsync(StorageObject storageObject, long offset, int length, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfLessThan(length, 1);
+        return WithRetryAsync(_ => ReadRangeOnceAsync(storageObject, offset, length, cancellationToken), cancellationToken);
+    }
 
+    private async Task<byte[]?> ReadRangeOnceAsync(StorageObject storageObject, long offset, int length, CancellationToken cancellationToken)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Get, Route($"object/authenticated/{storageObject.Bucket}/{Escaped(storageObject)}"));
         request.Headers.Range = new RangeHeaderValue(offset, offset + length - 1);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
@@ -194,22 +205,28 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     }
 
     /// <summary>
-    /// Writes <paramref name="content"/> to <paramref name="storageObject"/> with one <c>POST</c>. With
+    /// Writes <paramref name="content"/> to <paramref name="storageObject"/> with a <c>POST</c>. With
     /// <paramref name="overwrite"/> the write replaces an object that is there. The bucket's size limit and allowed content
     /// types apply to the write.
     /// </summary>
     /// <exception cref="SupabaseStorageException">
     /// Storage refused, for example because an object is there and <paramref name="overwrite"/> is <see langword="false"/>.
     /// </exception>
+    /// <exception cref="HttpRequestException">
+    /// The connection broke in every attempt. The method also throws this exception when the connection broke and the next
+    /// attempt found an object at the path, because the broken attempt can have written that object.
+    /// </exception>
     public async Task WriteAsync(StorageObject storageObject, ReadOnlyMemory<byte> content, string contentType, bool overwrite, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, Route($"object/{storageObject.Bucket}/{Escaped(storageObject)}"))
-        {
-            Content = new ReadOnlyMemoryContent(content),
-        };
-        request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
-        request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
-        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var type = MediaTypeHeaderValue.Parse(contentType);
+        var answer = await SendAsync(
+            () =>
+            {
+                var body = new ReadOnlyMemoryContent(content);
+                body.Headers.ContentType = type;
+                return Upserting(HttpMethod.Post, $"object/{storageObject.Bucket}/{Escaped(storageObject)}", body, overwrite);
+            },
+            cancellationToken).ConfigureAwait(false);
         answer.ThrowUnlessSucceeded("writing an object");
     }
 
@@ -232,9 +249,7 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
             destinationBucket = destination.Bucket,
             destinationKey = destination.Path,
         });
-        using var request = new HttpRequestMessage(HttpMethod.Post, Route("object/copy")) { Content = JsonContent(body) };
-        request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
-        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var answer = await SendAsync(() => Upserting(HttpMethod.Post, "object/copy", JsonContent(body), overwrite), cancellationToken).ConfigureAwait(false);
         if (answer.IsNotFound)
         {
             return false;
@@ -249,8 +264,8 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     public async Task DeleteAsync(StorageObject storageObject, CancellationToken cancellationToken)
     {
         var body = JsonSerializer.SerializeToUtf8Bytes(new { prefixes = new[] { storageObject.Path } });
-        using var request = new HttpRequestMessage(HttpMethod.Delete, Route("object/" + storageObject.Bucket)) { Content = JsonContent(body) };
-        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var answer = await SendAsync(
+            () => new HttpRequestMessage(HttpMethod.Delete, Route("object/" + storageObject.Bucket)) { Content = JsonContent(body) }, cancellationToken).ConfigureAwait(false);
         answer.ThrowUnlessSucceeded("deleting an object");
     }
 
@@ -298,11 +313,58 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
         return content;
     }
 
-    private async Task<Answer> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    private HttpRequestMessage Upserting(HttpMethod method, string route, HttpContent? content, bool overwrite)
     {
-        using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        return new Answer((int)response.StatusCode, await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
+        var request = new HttpRequestMessage(method, Route(route)) { Content = content };
+        request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
+        return request;
     }
+
+    // A request can be sent once, so each attempt makes a new one.
+    private Task<Answer> SendAsync(Func<HttpRequestMessage> newRequest, CancellationToken cancellationToken)
+        => WithRetryAsync(
+            async broken =>
+            {
+                using var request = newRequest();
+                using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                var answer = new Answer((int)response.StatusCode, await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
+                if (broken is not null && answer.IsDuplicate)
+                {
+                    // The attempt before can have written the object, so the caller gets no refusal for its own object.
+                    ExceptionDispatchInfo.Throw(broken);
+                }
+
+                return answer;
+            },
+            cancellationToken);
+
+    /// <summary>Calls <paramref name="attempt"/> again after a broken connection, with the exception of the attempt before.</summary>
+    private static async Task<T> WithRetryAsync<T>(Func<Exception?, Task<T>> attempt, CancellationToken cancellationToken)
+    {
+        Exception? broken = null;
+        foreach (var wait in Waits)
+        {
+            try
+            {
+                return await attempt(broken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (!ReferenceEquals(exception, broken) && IsBrokenConnection(exception))
+            {
+                broken = exception;
+            }
+
+            await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await attempt(broken).ConfigureAwait(false);
+    }
+
+    // An HttpRequestException wraps the IOException of a connection that breaks before the headers of the answer. A read of the
+    // body throws the IOException itself. A refused TLS certificate has the error SecureConnectionError.
+    private static bool IsBrokenConnection(Exception exception)
+        => exception is IOException
+            || (exception is HttpRequestException { HttpRequestError: not HttpRequestError.SecureConnectionError } request
+                && (request.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.ResponseEnded || request.InnerException is IOException));
 
     internal static string SecretKeyOf(string secretKey)
     {
@@ -345,6 +407,9 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
         // Storage answers a missing object with 400 and {"statusCode":"404","error":"not_found","code":"NoSuchKey"}.
         // A missing bucket has the same statusCode with the error InvalidRequest, and stays a refusal.
         public bool IsNotFound => (Status == 404 || (Status == 400 && Property("statusCode") == "404")) && Property("code") == "NoSuchKey";
+
+        // Storage answers a write to a taken path with 409, or with a 400 that has the statusCode 409.
+        public bool IsDuplicate => Status == 409 || (Status == 400 && Property("statusCode") == "409");
 
         // The range starts at or after the end of the object. Storage can put the status 416 in the body of a 400, as for a missing object.
         public bool IsAfterTheEnd => Status == 416 || (Status == 400 && Property("statusCode") == "416");
