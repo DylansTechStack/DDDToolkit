@@ -792,11 +792,17 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Change the values of a record that can have references with `fields.ChangeValuesAsync(workOrder, inputs)`. `ChangeFields` refuses a
   new reference. `ListChoicesAsync` fills the picker, and `ReadValuesAsync` returns `IsAvailable` for a person who left the list.
 - Mark a list with `WhenGone = WhenGone.Clear` and call `ClearGoneAsync` before the save of a change that empties the list, such as another client.
-- `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
+- A tenant makes types of a record, such as "Repair" for a work order, with `[Extensible("Works.WorkOrder", HasRecordTypes = true)]` and
+  `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
+  aggregate or table for such types. The generator writes `RecordType` and `ChangeRecordType(schema, recordType)`.
+- A field belongs to every record or to one or more types: `new NewField(label, type) { RecordTypes = ["repair"] }`, and
+  `SetRecordTypesAsync(field, recordTypes)` of the field service. Pass `workOrder.RecordType` to `schema.Read` and `schema.For`. A record
+  keeps its values when its type changes, and `schema.ReadOfOtherRecordTypes` returns the values that the type does not show.
+- Types in code of the application need no `HasRecordTypes`. Pass the key: `ChangeFields(schema, inputs, recordType: "pump")`.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
   source schema of a gateway. Pass `withReferences: true` only in the schemas of modules with choice lists.
-- Full pages: `extensibility/overview` and `extensibility/using-fields`.
+- Full pages: `extensibility/overview`, `extensibility/using-fields` and `extensibility/record-types`.
 
 ## Clients
 

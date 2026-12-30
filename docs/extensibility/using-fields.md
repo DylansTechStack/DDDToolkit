@@ -107,7 +107,7 @@ services.AddExtensibilityTenancy<EntityDefinition, EntityDefinitionId, TenantId,
 services.AddExtensibilityDataLoaders();
 ```
 
-- `AddExtensibility` maps the tables `EntityDefinitions` and `FieldDefinitions`, and the column `Fields` in the table of every
+- `AddExtensibility` maps the tables `EntityDefinitions`, `FieldDefinitions` and `RecordTypes`, and the column `Fields` in the table of every
   `[Extensible]` class. A migration gives the existing rows the value `{}`.
 - `FieldDefinitions` has the column `ChoiceLists`. An application from before this column adds a migration, and the existing rows get the value `[]`.
 - Call `configurationBuilder.AddDDDToolkitConventions()` in `ConfigureConventions` of the context.
@@ -243,7 +243,7 @@ var berth = await fields.AddAsync<WorkOrder>(new FieldLabel([new("en", "Berth")]
 | `AddAsync` | Adds a field. The key comes from the label, so `Berth` gets the key `berth`. |
 | `RenameAsync`, `MoveAsync`, `SetRequiredAsync`, `SetFilterableAsync` | Change a field. The key stays the same. |
 | `SetUnitAsync` | Sets or removes the unit of a number, when no record has a value for the key. |
-| `MoveToEverySubtypeAsync` | Moves a field of one subtype to every record of the kind. The key and the values stay. |
+| `SetRecordTypesAsync` | Sets the record types that have the field. The key and the values stay. |
 | `RemoveAsync`, `RestoreAsync` | Hide a field and show it again. The records keep their values. |
 | `DeleteAsync` | Deletes a field that the tenant added, when no record has a value for the key. |
 | `AddOptionAsync`, `RenameOptionAsync`, `MoveOptionAsync`, `DeleteOptionAsync` | Change the options of a field. |
@@ -372,15 +372,10 @@ A list with `WhenGone = WhenGone.Clear` is for a value that has no meaning after
 saves the work order. The list gets the changed work order as its argument. A list that also reads tables sees only committed rows, because the lists
 run in a new service scope. The value stays when another list of the field still has the person.
 
-### Fields of a subtype
+### Fields of a record type
 
-A field with a `Subtype` belongs to a part of the records. For example, the field `pressure` belongs to the installations of
-the type `pump`. `FieldAddress` names a field with its key and its subtype. Two subtypes can each have a field `pressure`. With
-`[Extensible("Works.Installation", KeysAreUniqueAcrossSubtypes = true)]`, the second field gets the key `pressure_2`.
-
-`MoveToEverySubtypeAsync` moves the field `pressure` from `pump` to every installation. The installations keep their values.
-The method returns `Extensibility.Field.Key-Taken` when another subtype also has a field `pressure`. The method returns the
-same refusal when the field of the other subtype is removed, because a removed field keeps its key.
+A field with `RecordTypes` belongs to a part of the records. For example, the field `depth` belongs to the work orders of the type
+"Repair". [Record types](record-types.md) shows how a tenant makes the types and chooses the types of a field.
 
 ## Filters and sort orders
 
@@ -505,9 +500,15 @@ query {
 |---|---|
 | `Extensibility.Fields.NotCustomizable` | The tenant has no copy. |
 | `Extensibility.Field.Unknown` | The key is no field, or the tenant removed the field. |
-| `Extensibility.Field.Subtype-Mismatch` | The field belongs to another subtype. |
-| `Extensibility.Field.Subtype-Invalid` | The key of the subtype has more than 100 characters. |
-| `Extensibility.Field.Key-Taken` | Another subtype also has a field with the key, so the field cannot belong to every record. |
+| `Extensibility.Field.RecordType-Mismatch` | The field belongs to another record type. |
+| `Extensibility.Field.Key-Taken` | Another field with the key belongs to one of the record types. A removed field keeps its key. |
+| `Extensibility.RecordType.Unknown` | The tenant has no record type with the key. |
+| `Extensibility.RecordType.Archived` | The record type is archived, so the record cannot get the type. |
+| `Extensibility.RecordType.Duplicate` | Another record type has the label. |
+| `Extensibility.RecordType.Limit-Reached` | The tenant added 100 record types to the record kind. |
+| `Extensibility.RecordType.Key-Invalid` | The key of a type of the application is empty or has more than 100 characters. |
+| `Extensibility.RecordType.Description-TooLong` | The description has more than 500 characters. |
+| `Extensibility.RecordType.Icon-TooLong` | The name of the icon has more than 50 characters. |
 | `Extensibility.Field.HasValues` | A record has a value, so the field cannot be deleted. |
 | `Extensibility.Field.Supplied` | The application supplies the field, so the field cannot be deleted. |
 | `Extensibility.Field.Limit-Reached` | The tenant added 100 fields to the record kind. |

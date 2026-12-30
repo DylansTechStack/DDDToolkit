@@ -4818,11 +4818,13 @@ public sealed partial class Permit;             // DDD12001: the record kind has
 ```
 
 The generator of [Extensibility](extensibility/overview.md) writes `RecordKind`, `Fields`, `ChangeFields` and
-`ChangeFieldsByModule` into an aggregate root or a child entity marked `[Extensible]`. DDD12001 reports a class that:
+`ChangeFieldsByModule` into an aggregate root or a child entity marked `[Extensible]`. With `HasRecordTypes = true` the generator also
+writes `RecordType` and `ChangeRecordType`. DDD12001 reports a class that:
 
 - is not `partial`, or is nested in a type that is not `partial`;
 - has type parameters;
-- has a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`, or inherits such a member;
+- has a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`, or inherits such a member. With
+  `HasRecordTypes = true` this also holds for `RecordType` and `ChangeRecordType`;
 - has a record kind that is not the module and the kind joined by a period, such as `Works.WorkOrder`;
 - has a record kind of more than 100 characters.
 

@@ -1147,8 +1147,8 @@ the class and the types around it `partial`, without type parameters. Rename a m
 ## DDD12001
 
 Error, at a class marked `[Extensible]` that the generator cannot write the fields into. Make the class and the types around it
-`partial`, without type parameters. Rename a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`.
-Write the record kind as the module and the kind, such as `Works.WorkOrder`.
+`partial`, without type parameters. Rename a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`, and
+with `HasRecordTypes = true` also a member called `RecordType` or `ChangeRecordType`. Write the record kind as the module and the kind, such as `Works.WorkOrder`.
 
 ## DDD12002
 
