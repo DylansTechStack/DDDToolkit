@@ -51,8 +51,14 @@ The registration checks the settings at start-up:
 - The key is not empty, is not a publishable key (`sb_publishable_...`) and has no character that a header cannot
   carry.
 
-The client follows no redirect, retries nothing and logs nothing. The key travels in the headers `apikey` and
-`Authorization`.
+The client follows no redirect and logs nothing. The key travels in the headers `apikey` and `Authorization`.
+
+When the connection to Storage breaks, the client sends the request again after 200 milliseconds, and once more after one
+second. The third broken connection throws an `HttpRequestException`. The client does not send a request again after an
+answer of Storage or after a timeout.
+
+A broken `WriteAsync` or `CopyAsync` can have written the object. When `overwrite` is false and the next attempt finds an
+object at the path, the method throws the `HttpRequestException` of the broken connection.
 
 ## Objects
 
