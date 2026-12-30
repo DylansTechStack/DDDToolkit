@@ -73,7 +73,8 @@ var added = await recordTypes.AddAsync<WorkOrder>(
 |---|---|
 | `AddAsync` | Adds a type after the last type. The key comes from the label, so "Large repair" gets the key `large_repair`. |
 | `RenameAsync`, `DescribeAsync`, `SetIconAsync` | Change the label, the description or the icon. The key stays the same. |
-| `MoveAsync` | Moves a type in the list. |
+| `SetParentAsync` | Puts a type below another type, or at the top. |
+| `MoveAsync` | Moves a type in the list. The subtypes of a type come directly after that type. |
 | `ArchiveAsync`, `RestoreAsync` | Archive a type and restore it. |
 
 - With `WithFieldsOf`, every field of "Repair" also belongs to "Large repair". The two types share the fields, so a new label of the
@@ -83,6 +84,48 @@ var added = await recordTypes.AddAsync<WorkOrder>(
 - `Icon` is the name of an icon. The application has the list of icons, and checks the name.
 - A tenant adds at most 100 types to a record kind.
 - `GetSchemaAsync<WorkOrder>` of `IFieldService` returns the types in `FieldSchema.RecordTypes`, with the archived types.
+
+## Subtypes
+
+A subtype is a record type below another type. A subtype has the fields of the type above it and its own fields. For example, Harbor
+Works puts "Quay repair" below "Repair". A quay repair has the field `Depth` of a repair, and the field `Quay wall`.
+
+The diagram shows the fields of the two types. Purple: the record types; green: the fields that a quay repair has.
+
+```mermaid
+flowchart LR
+    repair["<b>Repair</b><br/><small>record type</small>"] --> quay["<b>Quay repair</b><br/><small>subtype</small>"]
+    repair --> depth["<b>Depth</b><br/><small>Repair</small>"]
+    quay --> wall["<b>Quay wall</b><br/><small>Quay repair</small>"]
+    quay -- from Repair --> depth
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    class repair,quay strong
+    class depth,wall good
+```
+
+**Works.Application/WorkOrders/AddWorkOrderType/AddWorkOrderType.cs, the calls**
+
+```csharp
+var added = await recordTypes.AddAsync<WorkOrder>(
+    new NewRecordType(new FieldLabel([new("en", "Quay repair")])) { Parent = "repair" },
+    cancellationToken);
+
+var moved = await recordTypes.SetParentAsync<WorkOrder>("large_repair", "repair", cancellationToken);
+```
+
+- `RecordTypes` of the field `Depth` keeps the one key `repair`. A field that the tenant adds to "Repair" later is also on a quay repair.
+- `RecordType.Parent` has the key of the type above. `schema.SubtypesOf("repair")` returns the keys of the subtypes, for example for a filter
+  that shows every repair.
+- `schema.For`, `schema.Read`, `schema.Missing` and `ChangeFields` count the fields of the type above. `schema.AppliesTo(field, recordType)`
+  does too. `field.AppliesTo(recordType)` checks only the list of the field.
+- A subtype has no subtypes. `SetParentAsync` and `AddAsync` return `Extensibility.RecordType.Parent-Refused` when the type above is a
+  subtype. `SetParentAsync` also returns that refusal when the type has subtypes.
+- `SetParentAsync` with `null` puts the type at the top. Its records keep the values of the fields that the type loses, and
+  `schema.ReadOfOtherRecordTypes` returns these values.
+- `ArchiveAsync` of a type does not archive its subtypes. A new subtype below an archived type is refused.
+- `WithFieldsOf` adds the new type to each field of the other type. A later field of the other type is not on the new type. Use `Parent`
+  when the new type follows the other type.
 
 ## Choosing the types of a field
 
@@ -145,14 +188,14 @@ installation.ChangeFields(schema, inputs, recordType: "pump");
 
 ## Record types in GraphQL
 
-`AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon` and `isArchived`.
+`AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon`, `parent` and `isArchived`.
 `FieldDefinition` has `recordTypes`. The package adds no query and no mutation.
 
 The module Inspections of the [Tenancy sample](../tenancy/the-sample.md) has record types on its inspections:
 
 ```graphql
 query {
-  inspectionRecordTypes { key label(language: "nl") icon isArchived }
+  inspectionRecordTypes { key label(language: "nl") icon parent isArchived }
   inspectionFields { key recordTypes }
 }
 
@@ -161,12 +204,12 @@ mutation {
 }
 ```
 
-- The mutations `inspectionRecordTypeAdd`, `inspectionRecordTypeArchive` and `inspectionFieldRecordTypesSet` need the permission
+- The mutations `inspectionRecordTypeAdd`, `inspectionRecordTypeParentSet`, `inspectionRecordTypeArchive` and `inspectionFieldRecordTypesSet` need the permission
   `inspections.fields.manage` at the tenant.
 - The mutation `inspectionRecordTypeChange` changes the type of one inspection. The caller needs `inspections.record` on the project of
   the inspection.
 
-## Migration from subtypes
+## Migration from the property `Subtype`
 
 Before record types, a field had one `Subtype`. `dotnet ef migrations add` writes a migration that drops the column `Subtype` before it adds
 the column `RecordTypes`, so the values of `Subtype` are lost. Move the `DropColumn` of `Subtype` below the `AddColumn` of `RecordTypes`, and
