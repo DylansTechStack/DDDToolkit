@@ -477,7 +477,7 @@ Your application implements these interfaces:
 | `INotificationDigestText` | Renders an overview mail around the lines of its notifications. | For overview mails |
 | `INotificationComposer<TNotification>` | Renders every type in one place. It replaces the default `NotificationTexts`. | No |
 | `IMailTransport` | Sends a mail. | For mail |
-| `IPushTransport` | Sends a push message to a browser with Web Push and VAPID keys. `AddExpoPush` sends to [phones](phone-push.md). | For push to browsers |
+| `IPushTransport` | Sends a push message to a browser. `AddWebPush` registers the transport for [browsers](browser-push.md), and `AddExpoPush` sends to [phones](phone-push.md). | For push to browsers |
 | `INotificationTransport` | Sends on a channel of your own, such as Slack. | For that channel |
 | `INotificationGate<TRecipientId>` | Refuses a type for a recipient, such as a module the tenant did not buy. | No |
 | `ICommunicationFields<...>` | Fills your own fields, such as `TenantId`, on new rows. | No |
@@ -734,5 +734,6 @@ application with row level security calls both methods in `BeginSystemBypassingR
 
 - `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth)` registers a browser each time the app opens. A
   subscription is live for 21 days after its last registration. A push service that answers 404 or 410 deletes it.
+  [Push messages to browsers](browser-push.md) covers the package that sends to browsers.
 - `RegisterExpoPushTokenAsync(owner, token, installId)` registers an app on a phone. [Push messages to phones](phone-push.md)
   covers the package that sends to phones.
