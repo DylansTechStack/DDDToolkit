@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The pages `docs/stored-secrets/` and the agent skill describe the package Secrets of DTS Pro. The package stores an encrypted value
+  that the application reads back, such as the API key of a tenant.
+
 ## [0.103.0] - 2026-12-31
 
 ### Added

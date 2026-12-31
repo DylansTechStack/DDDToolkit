@@ -624,6 +624,28 @@ write a job table or a polling `BackgroundService` by hand.
 `AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
 Full pages: `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` and `document-conversion/overview`.
 
+## Stored secrets
+
+A value that the application reads back, such as the API key of a connection of a tenant, is a stored secret of DTS Pro
+(`DylansTechStack.Pro.Secrets`, since 0.104.0). Do not call `IDataProtector` by hand and do not write a column with a plain key.
+
+- Declare the class with `[StoredSecretAggregate<StoredSecretId>]` and an `[OfTenant]` property, and map it with
+  `modelBuilder.AddStoredSecrets()`.
+- Register `services.AddSecrets<StoredSecret>(options => options.AddKind("weather-key"))`, `services.AddSecretsEntityFramework<TContext>()`
+  and `services.AddSecretsDataProtection()`. The options of a kind are `HintLength` and `MaxLength`.
+- A handler takes `ISecretService<StoredSecret, StoredSecretId>`. `StoreAsync`, `ReplaceAsync` and `RevokeAsync` change the unit of
+  work. The handler saves.
+- `ReadAsync` returns the value for a call to the other system. No query and no GraphQL field returns the value. A screen shows `Hint`.
+- `ReplaceAsync(id, value, keepPreviousFor: TimeSpan.FromDays(1))` keeps the old value valid for a day. `ReadAllAsync` returns both
+  values, for example to check the signature of a webhook.
+- The member of the command with the value carries `[Secret]`.
+- Write a `[RowAccess<StoredSecret>]` rule with the permission that manages the secret. A job that reads the secret needs a rule for
+  `RowAccessRoles.SystemIn`.
+- Every host that reads a secret shares the Data Protection key ring and the application name.
+- `ISecretVault` is the interface for another vault, such as the vault of an On-premise customer.
+
+Full pages: `stored-secrets/overview` and `stored-secrets/using-secrets`.
+
 ## Live screens
 
 A screen that shows changes while it is open uses Realtime of DTS Pro (`DylansTechStack.Pro.Realtime`). Do not write a change table,
@@ -1333,6 +1355,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| Stored secrets such as API keys (DTS Pro Secrets) | `stored-secrets/overview`, `stored-secrets/using-secrets` |
 | Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` |
 | A Word document to a PDF with Gotenberg (DTS Pro Document conversion) | `document-conversion/overview` |
 | Live screens: changes of aggregates through a subscription and a catch-up field (DTS Pro Realtime) | `realtime/overview`, `realtime/using-realtime` |

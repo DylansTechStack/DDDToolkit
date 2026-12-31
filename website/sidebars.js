@@ -113,6 +113,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Stored secrets',
+          collapsed: false,
+          link: { type: 'doc', id: 'stored-secrets/overview' },
+          items: [
+            { type: 'doc', id: 'stored-secrets/overview', label: 'Overview' },
+            { type: 'doc', id: 'stored-secrets/using-secrets', label: 'Using secrets' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Realtime',
           collapsed: false,
           link: { type: 'doc', id: 'realtime/overview' },
