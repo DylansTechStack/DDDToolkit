@@ -586,7 +586,8 @@ await notifications.PublishAsync(
 
 `ListAsync(recipient, page)` returns a page of the listed notifications, newest first. `CountUnreadAsync` returns the
 number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync` and `DismissAsync` change them. Each method takes the
-recipient and finds only the recipient's own notifications.
+recipient and finds only the recipient's own notifications. `ReadAt` holds the last time that `MarkReadAsync` marked the
+notification as read.
 
 `new NotificationPage(WithRetracted: true)` also returns the notifications that `RetractAsync` superseded. The list can then
 show Tove that Leo approved the invitation, with the reason in `SupersededReasonKey` and the person in `SupersededBy`. The
@@ -668,8 +669,13 @@ on with `SetOwnWeekAsync` and places `reports.ready` on Monday and Wednesday mor
 ## Unsubscribe and push
 
 - The worker makes an unsubscribe token for each mail of a type that the person may switch off, and passes it to the
-  composer as `UnsubscribeToken`. Your page calls `UnsubscribeAsync(token, everyType)`. The token table stores only a
-  SHA-256 hash of the token.
+  composer as `UnsubscribeToken`. The token table stores only a SHA-256 hash of the token.
+- Your page calls `UnsubscribeLinkAsync(token)` to show what the link is about. The result has the type of the mail, the
+  delivery or the overview mail, and `AlreadyOff`. The call changes nothing.
+- The button on your page calls `UnsubscribeAsync(token, everyType)`. The link in a mail to Ada switches the type off on
+  every channel, as preferences of Ada. With `everyType` the call switches off every type that Ada may switch off.
+- A mail to `ToAddress`, such as an invitation, has no person with preferences. The link of that mail stores a mail opt-out
+  of the address.
 - `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth)` registers a browser each time the app opens. A
   subscription is live for 21 days after its last registration. A push service that answers 404 or 410 deletes it.
 - `RegisterExpoPushTokenAsync(owner, token, installId)` registers an app on a phone. [Push messages to phones](phone-push.md)

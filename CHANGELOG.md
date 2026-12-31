@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- The page `docs/communication/notifications.md` describes `UnsubscribeLinkAsync` of DTS Pro, the preferences that `UnsubscribeAsync`
+  switches off, and `ReadAt` of a notification that is read again.
+
 ## [0.99.0] - 2026-12-31
 
 DTS Pro 0.99.0 comes out after this release. The core has no change of its code since 0.94.1.
