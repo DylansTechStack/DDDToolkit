@@ -124,7 +124,7 @@ public partial class Order { }
 | [Support access: asking for access and giving consent](docs/support-access/using-support-access.md) | The templates, the registration, the requests, `ISupportAccessService`, the row access rules, the events and the errors |
 | [Erasure](docs/erasure/overview.md) | A supporting domain for a request to erase the personal data of a person: its scope, its packages, the classes and the integration events between the modules |
 | [Erasure: requesting and carrying out an erasure](docs/erasure/using-erasure.md) | The templates, the modules of a scope, the handler of a module, the receipt, `IErasureService`, the row level security, the events and the refusals |
-| [Recycle bin](docs/recycle-bin/overview.md) | A supporting domain for records that a person deletes: its scope, its packages, the classes, the two rounds of a purge and what the purge decides |
+| [Recycle bin](docs/recycle-bin/overview.md) | A supporting domain for records that a person deletes: its scope, its packages, the classes, the two rounds of a purge and the result of a purge |
 | [Recycle bin: deleting, restoring and purging a record](docs/recycle-bin/using-recycle-bin.md) | The templates, the kinds, `IRecycleBinService`, the part of a module in the purge, the worker, the row level security, the events and the refusals |
 | [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |

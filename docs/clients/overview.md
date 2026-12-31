@@ -30,7 +30,7 @@ The client has the contact Tove and the location Pier 12.
   deletes a row. The log is optional.
 
 `DeactivateAsync` sets `IsActive` of a client to `false`. A record of another module, such as a project, keeps the id of the
-client. `DeleteAsync` also closes a client, and `RestoreAsync` undoes the delete. `EraseAsync` and `MergeAsync` remove the row
+client. `DeleteAsync` sets `IsActive` to `false` and `IsDeleted` to `true`. `RestoreAsync` undoes the delete. `EraseAsync` and `MergeAsync` remove the row
 of a client. `MergeAsync` moves the contacts, locations, notes and the clients below from one client to another client.
 `MergeAsync` then removes the first client and raises `ClientMerged` with both ids.
 

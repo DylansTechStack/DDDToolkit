@@ -217,6 +217,14 @@ foreach (var tenant in await DueTenantsAsync(tenancy, cancellationToken))
     await bin.FailOverdueCountsAsync(cancellationToken);
     await bin.StartDueAsync(cancellationToken);
 }
+
+// The rule PurgeWorkerFindsDueProjects lets this work read the rows of every tenant.
+async Task<IReadOnlyList<Guid?>> DueTenantsAsync(TenancyAccessManager tenancy, CancellationToken cancellationToken)
+{
+    using var bypass = tenancy.BeginSystemBypassingRowAccess();
+    await using var scope = scopes.CreateAsyncScope();
+    return await scope.ServiceProvider.GetRequiredService<IRecycleBinService>().ListDueTenantsAsync(cancellationToken);
+}
 ```
 
 `StartDueAsync` starts the first kind with a record that is due. The next kind starts when no purge of an earlier kind runs. With more than one kind,
@@ -228,14 +236,15 @@ call `StartDueAsync` also after the events `RecordPurged`, `RecordKept` and `Pur
 module passes the value to `ReleaseAsync`, and the receipt stores the value.
 
 `ListKeptRecordsAsync` returns the ids of the kept records of a kind from the receipts of the module. A module uses the ids to choose between `WaitsFor`
-and `Blockers`. For example, a client has two deleted projects. The purge of the client waits for the project that still waits, and a kept project is a
-blocker.
+and `Blockers`. For example, a client has two deleted projects. The module lists the pending project in `WaitsFor` and the kept project in
+`Blockers`.
 
 ```csharp
 var kept = await context.ListKeptRecordsAsync(RecycledKind.Create(ProjectPurge.Kind), cancellationToken);
 ```
 
-A person who deletes or restores a kept record again sends a release with `IsKept` `false`. The record is then no longer in the list.
+When a person deletes a kept record again or restores it, the recycle bin raises `PurgeReleased` with `IsKept` `false`. The handler calls `ReleaseAsync`,
+and `ListKeptRecordsAsync` no longer returns the record.
 
 ## Row level security
 

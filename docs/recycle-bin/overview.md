@@ -8,8 +8,8 @@ slug: /recycle-bin
 
 Recycle bin is a supporting domain of DTS Pro for records that a person deletes. A deleted record waits in a list for a number of days.
 A person can restore the record in that time. After the purge date, every module of the application erases its rows of the record. For example, Leo
-deletes the project Pier 7 of Harbor Works. The project has an inspection in the module Inspections. The purge erases the project
-only when Leo agreed to erase that inspection.
+deletes the project Pier 7 of Harbor Works. The project has an inspection in the module Inspections. That inspection is work of the project.
+The purge erases the project only when Leo agreed to erase that inspection.
 
 ## Scope of Recycle bin
 
@@ -17,12 +17,13 @@ only when Leo agreed to erase that inspection.
   of the record.
 - **Recycled record.** The list has one row per deleted record, with the name, the moment of the delete and the purge date.
 - **Step.** A row has one step for each module of its kind. The step holds what the module counted and how many rows the module erased.
-- **Purge.** The purge counts the data of every module, decides, and erases. The owner of the record erases last.
+- **Work.** Work is data in a module that the purge would erase with the record, such as the inspection of Pier 7.
+- **Purge.** The purge counts the data of every module, sets the result and erases the rows. The owner of the record erases last.
 - **Receipt.** A module stores a receipt in its own tables when a purge starts. The module refuses new data of a record with a held receipt.
 - **Kept.** The purge keeps a record with work that no person agreed to erase. The row then has the state `Kept` and a reason.
 
-The package deletes and restores no record of the application. The command of the application changes the record, for example with
-the state Closed, and the package holds the list and the purge. The application chooses the number of days. The package has no screens. The package works
+The package deletes and restores no record of the application. The command of the application changes the record, for example
+to the state Closed. The package stores the list in the table `RecycledRecords` and runs the purge. The application chooses the number of days. The package has no screens. The package works
 in an application without Tenancy.
 
 ## How the pieces connect
@@ -69,7 +70,7 @@ classDiagram
 ## The two rounds of a purge
 
 The first round counts and the second round erases. The application writes the integration events between the modules, and the names come
-from the Tenancy sample. The diagram shows the purge of Pier 7 without inspections. Purple: the round that erases rows.
+from the Tenancy sample. The diagram shows the purge of Pier 7 after Leo agreed to erase its inspection. Purple: the round that erases rows.
 
 ```mermaid
 sequenceDiagram
@@ -78,7 +79,7 @@ sequenceDiagram
     P->>I: ProjectPurgeRequestedV1
     I->>I: hold a receipt, count
     I->>P: ProjectPurgeCountedV1
-    P->>P: decide
+    P->>P: compare the counts
     rect rgba(91, 46, 201, 0.12)
     P->>I: ProjectPurgeApprovedV1
     I->>I: erase rows
@@ -90,19 +91,19 @@ sequenceDiagram
 Projects takes part in both rounds through the same events. The first `ProjectPurgeApprovedV1` has `IsForOwner: false`. After the reports of the
 other modules, the second event has `IsForOwner: true`, and Projects erases the project.
 
-## What the purge decides
+## Results of a purge
 
-The purge decides after the last count. The first row of the table that applies gives the result.
+After the last count, the purge compares the counts with the rows of the table below. The first row that applies gives the result.
 
 | What the modules counted | Result |
 |---|---|
 | Work, and the person did not agree to erase work | `Kept` with the reason `HasWork` |
 | A blocker, for example a report of another project with an inspection of this project | `Kept` with the reason `Blocked` |
 | More work than the person confirmed | `Kept` with the reason `Changed` |
-| Something that has to change first, for example an active link with another company | The record stays `Pending`, and the next night starts a new count |
+| Something that has to change first, for example an active link with another company | The record stays `Pending`. The next run of the worker starts a new count |
 | Nothing, or the work that the person confirmed | The modules erase their rows, and the state becomes `Purged` |
 
-A module that gives no count within `CountTimeout` ends the attempt. After three of these attempts the record gets the state `Kept` with the reason
+`FailOverdueCountsAsync` ends an attempt when a module gives no count within `CountTimeout`. After three of these attempts the record gets the state `Kept` with the reason
 `PurgeFailed`.
 
 ## The packages

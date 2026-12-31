@@ -289,20 +289,20 @@ the domain event `ClientMerged(ClientId, MergedId)` to that integration event.
 
 ## Delete, restore and erase a client
 
-A client goes away in two steps, so a person can undo a mistake. `DeleteAsync` closes the client and keeps its data. `EraseAsync` removes the
-rows later. The diagram shows the states. Purple: a deleted client; green: a client in use; red: no row is left.
+Removing a client takes two steps, so a person can undo a mistake. `DeleteAsync` sets `IsDeleted` to `true` and keeps the data. `EraseAsync` removes the
+rows later. The diagram shows the states. Purple: a deleted client; green: a client in use; grey: no row is left.
 
 ```mermaid
 flowchart LR
     active["<b>Eastport</b><br/><small>IsActive</small>"]:::good
     deleted["<b>Eastport</b><br/><small>IsDeleted</small>"]:::strong
-    gone["<b>Eastport</b><br/><small>erased</small>"]:::bad
+    gone["<b>Eastport</b><br/><small>erased</small>"]:::muted
     active -->|DeleteAsync| deleted
     deleted -->|RestoreAsync| active
     deleted -->|EraseAsync| gone
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
 ```
 
 - `DeleteAsync` sets `IsActive` to `false` and `IsDeleted` to `true`. `configure` sets the properties of the application, such as who deleted
@@ -316,7 +316,11 @@ flowchart LR
 - `MergeAsync` returns `Clients.Client.Deleted` when one of the two clients is deleted.
 
 A table of the application in the same context can hold the id of a client. Write one `IClientErasePart<ClientId>` per table, and register
-the class as an `IClientMergePart<ClientId>`. `EraseAsync` calls each registered class before the save.
+the class as an `IClientErasePart<ClientId>`. `EraseAsync` calls each registered class before the save.
+
+```csharp
+services.AddScoped<IClientErasePart<ClientId>, ErasesClientFiles>();
+```
 
 The package has no list of deleted clients and no period. [The recycle bin](../recycle-bin/overview.md) has both. Its `IPurgeSource` calls
 `EraseAsync`.
