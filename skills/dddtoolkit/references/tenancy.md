@@ -519,6 +519,11 @@ public sealed partial class ShopSeat
   phone in `tenancy.BeginSystemIn(tenant, scope: ...)`, because the row can belong to the previous person on the phone. The
   `[RowAccess<PushSubscription>]` rule has `RowOperations.All`, with `RowAccessRoles.SystemIn` for the registration and
   `RowAccessRoles.System` for the receipts in `To`. See `docs/communication/phone-push.md`.
+- **Send push messages to browsers with `AddWebPush`.** `services.AddWebPush(push => ...)` (`DTS.Communication.WebPush`) needs
+  `PublicKey` and `PrivateKey`, a VAPID key pair in base64url, and `Subject`, a `mailto:` address or an https URL. The web app calls
+  `pushManager.subscribe` with the public key, and your handler calls `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth, ct)` each time
+  the app opens. The service worker reads JSON with `title`, `publicTitle`, `text`, `notificationId`, `tenant` and `language`. The transport
+  refuses an endpoint inside a private network. Register the browser as system work, as for a phone. See `docs/communication/browser-push.md`.
 - **Build the page of the unsubscribe link with two calls of `INotificationService`.** `UnsubscribeLinkAsync(token, ct)` returns an
   `UnsubscribeLink` with `TypeKey`, `Delivery`, `Digest`, `ChangesPreferences` and `AlreadyOff`, and changes nothing. The
   button calls `UnsubscribeAsync(token, everyType, ct)`. For a mail to a recipient, `UnsubscribeAsync` writes a

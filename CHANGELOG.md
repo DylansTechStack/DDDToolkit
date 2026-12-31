@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The page `docs/communication/browser-push.md` and the agent skill describe `AddWebPush` of DTS Pro 0.100.0.
+
 ## [0.100.0] - 2026-12-31
 
 DTS Pro 0.100.0 comes out after this release. The core has no change of its code since 0.94.1.

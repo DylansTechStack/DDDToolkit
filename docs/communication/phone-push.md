@@ -311,4 +311,4 @@ and a test in which a seat cannot read the tokens.
 
 An application that already has `PushSubscriptions` adds a migration. The table gets the columns `Provider`, `InstallId`,
 `TicketId`, `TicketSentAt` and `TicketCheckAt`, and `P256dh` and `Auth` can be null. The rows that exist get the provider
-`WebPush`. `IPushTransport` for browsers does not change. One person can have a browser and a phone.
+`WebPush`. [`AddWebPush`](browser-push.md) sends to browsers. One person can have a browser and a phone.
