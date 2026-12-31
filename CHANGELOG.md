@@ -10,8 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.101.0] - 2026-12-31
+
 ### Added
 
+- `context.Database.InSnapshotAsync(read, cancellationToken)` of `DTS.DDD.EntityFramework` runs a read in a transaction in which every SQL
+  query sees the same rows. Use `InSnapshotAsync` for a list with `AsSplitQuery()`. Entity Framework 11 throws a `DbQueryConcurrencyException` in such a
+  list when someone adds a row between two of its SQL queries. See "Split queries in a snapshot" in `docs/entity-framework.md`.
+- `GET /stock/overview` of the webshop sample reads the stock and the reservations with `InSnapshotAsync`.
 - The page `docs/communication/browser-push.md` and the agent skill describe `AddWebPush` of DTS Pro 0.100.0.
 
 ## [0.100.0] - 2026-12-31

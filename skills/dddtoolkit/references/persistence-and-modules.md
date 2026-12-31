@@ -132,6 +132,11 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   `ConcurrencyConflictException` before anything changes; the same version leaves the save to compare.
   A request's `long? ExpectedVersion` goes in as it is: `null` compares nothing, and the save compares the
   version loaded.
+- A list with one collection reads with one SQL query, so leave `AsSplitQuery()` out. A list with two or more collections uses
+  `AsSplitQuery()` inside a snapshot:
+  `await context.Database.InSnapshotAsync(token => query.AsSplitQuery().ToListAsync(token), cancellationToken)` (0.101.0). Without
+  the snapshot, Entity Framework 11 throws a `DbQueryConcurrencyException` when someone adds a row between two of the SQL
+  queries. A read inside a transaction of the context runs in that transaction, with its isolation level.
 - Prefer `SaveChangesAsync`. Migrations are ordinary `dotnet ef migrations add`.
 - A context pool, for reads that run side by side: `AddPooledDbContextFactory<OrderingContext>(...)`
   (or `AddDbContextPool`) with the same `UseDDDToolkit(services)` in its callback, then
