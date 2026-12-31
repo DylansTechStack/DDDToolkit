@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DTS.DDD.AspNetCore.Bff;
 using DTS.DDD.Auth.Supabase.AspNetCore;
 using DTS.DDD.Auth.Supabase.Tests.Infrastructure;
@@ -47,7 +48,8 @@ public sealed class SupabaseBffTokenProviderTests
             "state-1",
             Connection: "azure",
             LoginHint: "ada@harbor.example",
-            Prompt: "select_account"));
+            Prompt: "select_account",
+            Scopes: "openid User.Read"));
 
         address.GetLeftPart(UriPartial.Path).Should().Be(StubAuthServer.Url + "/authorize");
         var query = QueryOf(address);
@@ -59,6 +61,7 @@ public sealed class SupabaseBffTokenProviderTests
             ["code_challenge_method"] = "s256",
             ["login_hint"] = "ada@harbor.example",
             ["prompt"] = "select_account",
+            ["scopes"] = "openid User.Read",
         });
     }
 
@@ -87,6 +90,18 @@ public sealed class SupabaseBffTokenProviderTests
         auth.Request.Members.Should().BeEquivalentTo("auth_code", "code_verifier");
         auth.Request.Headers.Should().ContainKey("X-Supabase-Api-Version").WhoseValue.Should().Be("2024-01-01");
         auth.Request.Headers.Should().NotContainKey("Authorization");
+    }
+
+    [Fact]
+    public async Task The_code_of_a_connection_access_returns_the_token_of_the_upstream_provider()
+    {
+        var answer = JsonNode.Parse(Session())!.AsObject();
+        answer["provider_token"] = "fake-upstream-token";
+        var auth = new StubAuthServer().Answers(200, answer.ToJsonString());
+
+        var tokens = await ((IBffTokenProvider)Provider(auth)).ExchangeConnectionCodeAsync("code-1", "verifier-1", new Uri("https://harbor.example.com/bff/callback"), Cancellation);
+
+        tokens.Should().Be(new BffConnectionTokens(new BffTokens("access-1", "refresh-1", Now.AddHours(1)), "fake-upstream-token"));
     }
 
     [Fact]

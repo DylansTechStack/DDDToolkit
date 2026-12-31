@@ -8,7 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.102.0] - 2026-12-31
+
+### Added
+
+- `BffOptions.ConnectionAccess` registers scopes at an upstream provider under a name. `GET /bff/sign-in?access={name}` asks a
+  signed-in person for these scopes and keeps the session. See "Access to an upstream provider" in `docs/bff.md`.
+- `IBffConnectionTokens.TakeAsync` returns the token of the upstream provider once. The BFF keeps the token in an encrypted cookie
+  for `BffOptions.ConnectionTokenLifetime`, 5 minutes by default.
+- `IBffTokenProvider.ExchangeConnectionCodeAsync` returns `provider_token` of Supabase Auth. An implementation without upstream
+  providers does not need the method.
+- The webshop sample on Supabase copies the profile photo of a Microsoft account with `POST /bff/microsoft-photo`.
+- `BffAuthorization` has the property `Scopes`. `BffSignInErrors` has the codes `not_signed_in` and `other_account`.
 
 ## [0.101.0] - 2026-12-31
 

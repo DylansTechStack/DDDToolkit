@@ -16,6 +16,13 @@ public interface IBffTokenProvider
     /// <summary>Trades the code of the callback and the PKCE verifier for tokens.</summary>
     Task<BffTokens> ExchangeCodeAsync(string code, string codeVerifier, Uri redirectUri, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Trades the code of a connection access (<see cref="BffOptions.ConnectionAccess"/>) for the tokens of the session and
+    /// the access token of the upstream provider. A provider without upstream providers does not implement the method.
+    /// </summary>
+    Task<BffConnectionTokens> ExchangeConnectionCodeAsync(string code, string codeVerifier, Uri redirectUri, CancellationToken cancellationToken)
+        => throw new NotSupportedException($"{GetType().Name} returns no token of an upstream provider. Remove the entries of BffOptions.ConnectionAccess.");
+
     /// <summary>Trades a refresh token for new tokens.</summary>
     Task<BffTokens> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
 
@@ -33,7 +40,8 @@ public interface IBffTokenProvider
 /// <param name="Connection">The upstream provider at a broker such as Supabase Auth (<c>azure</c>), or <c>null</c>.</param>
 /// <param name="LoginHint">The address the person typed, or <c>null</c>.</param>
 /// <param name="Prompt">The OpenID Connect <c>prompt</c> value, such as <c>select_account</c>, or <c>null</c>.</param>
-public sealed record BffAuthorization(Uri RedirectUri, string CodeChallenge, string State, string? Connection = null, string? LoginHint = null, string? Prompt = null);
+/// <param name="Scopes">The scopes at the upstream provider, separated by spaces, or <c>null</c> for the default of the provider.</param>
+public sealed record BffAuthorization(Uri RedirectUri, string CodeChallenge, string State, string? Connection = null, string? LoginHint = null, string? Prompt = null, string? Scopes = null);
 
 /// <summary>Which sessions a sign-out ends.</summary>
 public enum BffSignOutScope

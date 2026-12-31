@@ -112,6 +112,10 @@ internal readonly record struct AuthAnswer(int Status, byte[] Body)
         return new BffTokens(access.GetString()!, refresh.GetString()!, expiresAt);
     }
 
+    /// <summary>The access token of the upstream provider, or <c>null</c>.</summary>
+    public string? ProviderToken()
+        => Json() is { ValueKind: JsonValueKind.Object } json && json.TryGetProperty("provider_token", out var token) && token.ValueKind == JsonValueKind.String ? token.GetString() : null;
+
     private static bool IsCode(string? text)
     {
         if (text is not { Length: > 0 and <= 64 })
