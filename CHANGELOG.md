@@ -21,11 +21,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The webshop sample on Supabase copies the profile photo of a Microsoft account with `POST /bff/microsoft-photo`.
 - `BffAuthorization` has the property `Scopes`. `BffSignInErrors` has the codes `not_signed_in` and `other_account`.
 
-### Added
-
-- The Extensibility pages and the agent skill describe the places of a record type in DTS Pro: `AllowPlaceAsync`, `DisallowPlaceAsync` and
-  `FieldSchema.AllowsPlace`. A tenant sets the type of the record that can be directly above a record of a type.
-
 ## [0.101.0] - 2026-12-31
 
 ### Added
