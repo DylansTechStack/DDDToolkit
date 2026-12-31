@@ -178,6 +178,30 @@ out, so the virtual inbox never stores the token. Communication does this for an
 
 Without a registered `IOutboundCapture`, the default policy drops the message.
 
+## A request to an address that a user typed
+
+A user can type the address of a request, such as the base URL of a connection to an ERP. Without a check, a user can let the host
+send a request to its own network, for example to `http://169.254.169.254`, the metadata service of the cloud. This attack is called
+server-side request forgery (SSRF). `PrivateNetworkGuard` refuses a request to a private address. The class is in the package since 0.104.0.
+
+**Program.cs**
+
+```csharp
+builder.Services.AddHttpClient("connections")
+    .ConfigurePrimaryHttpMessageHandler(() => PrivateNetworkGuard.CreateHandler());
+```
+
+- The handler resolves the name of the host and throws a `PrivateNetworkException` when an address is private, loopback, link-local or
+  reserved. The `HttpClient` wraps the exception in an `HttpRequestException`.
+- The socket connects only to the addresses that the check read. A name that gets a private address after the check does not change the connection.
+- The handler follows no redirect, and uses no proxy and no cookies.
+- `CreateHandler(["erp.harborworks.test"])` allows the hosts in the list. A customer who runs the application in its own network needs this
+  list.
+- The handler does not refuse `http`. Check the scheme of the address yourself.
+
+`IOutboundPolicy` decides if a message may leave the host. `PrivateNetworkGuard` checks where a request goes. A call to an address
+that a user typed needs both.
+
 ## Your own policy
 
 An application with other rules registers its own `IOutboundPolicy` as a scoped service. An example is a policy that

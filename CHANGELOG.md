@@ -10,6 +10,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.104.0] - 2026-12-31
+
+### Added
+
+- The pages `docs/stored-secrets/` and the agent skill describe the package Secrets of DTS Pro. The package stores an encrypted value
+  that the application reads back, such as the API key of a tenant.
+- `docs/outbound/overview.md` and the agent skill describe `PrivateNetworkGuard` of DTS Pro, which refuses a request to a private network.
+
+### Changed
+
+- The page `how-a-request-is-checked` names the access files `20261231110143_access.tenants.ddd.sql` and
+  `20261231110144_access.projects.ddd.sql` of the Tenancy sample.
+
 ## [0.103.0] - 2026-12-31
 
 ### Added
