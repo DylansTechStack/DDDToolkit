@@ -10,6 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.105.0] - 2026-12-31
+
 ### Added
 
 - `docs/realtime/` and the agent skill describe the field `changesCursor` of DTS Pro. A client that opens for the first time starts at

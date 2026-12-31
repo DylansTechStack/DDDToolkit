@@ -671,7 +671,7 @@ a trigger or a subscription per type by hand.
   `AddDefaultNodeIdSerializer()`. With Tenancy, register `AddRealtimeTenancy<TenantId, SeatId>()`.
 - The module that owns the tenant type marks the type `[EntityKey("id")]`.
 - A change holds `kind` and `id`. The client reads the object with `node(id:)`. Do not add the data of the object to a change.
-- A client that opens for the first time reads `tenant { changesCursor }`, waits for the response and then reads its objects. The client
+- A client that opens for the first time reads `tenant { changesCursor }` (Pro 0.105.0), waits for the response and then reads its objects. The client
   calls `changes(after:)` with that cursor and does not read the older changes.
 - A client that was offline reads `tenant { changes(after, first) }` and keeps `pageInfo.endCursor`.
 - `AddRealtime<TContext>()` registers a background service that deletes the rows of the table `Changes` older than
