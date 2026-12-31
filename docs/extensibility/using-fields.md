@@ -62,7 +62,8 @@ public static class WorkOrderFields
   line, a postal code, a city and a country. A value of the type `Reference` refers to a person or a company. See
   [Fields that refer to a person or a company](#fields-that-refer-to-a-person-or-a-company).
 - `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
-  field with `ChangeFieldsByModule`.
+  field with `ChangeFieldsByModule`. `NewField.Source` gives a field that a tenant adds its source, for example `Measured` for
+  the field "Pressure". The source does not change after that.
 - Read `IsRequired` in a form of your application to mark an empty field. `ChangeFields` accepts a record without the value.
   `FieldSchema.Missing` returns the required fields without a value, for an application that refuses a next step.
 

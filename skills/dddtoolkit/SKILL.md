@@ -834,6 +834,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - A tenant makes types of a record, such as "Repair" for a work order, with `[Extensible("Works.WorkOrder", HasRecordTypes = true)]` and
   `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `SetParentAsync`, `AllowPlaceAsync`, `DisallowPlaceAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
   aggregate or table for such types. The generator writes `RecordType` and `ChangeRecordType(schema, recordType)`.
+- `new NewField(label, type) { Source = FieldSource.Measured }` adds a field that a person cannot fill in. The module writes the value with
+  `ChangeFieldsByModule`.
 - A field belongs to every record or to one or more types: `new NewField(label, type) { RecordTypes = ["repair"] }`, and
   `SetRecordTypesAsync(field, recordTypes)` of the field service. Pass `workOrder.RecordType` to `schema.Read` and `schema.For`. A record
   keeps its values when its type changes, and `schema.ReadOfOtherRecordTypes` returns the values that the type does not show.
