@@ -124,6 +124,8 @@ public partial class Order { }
 | [Support access: asking for access and giving consent](docs/support-access/using-support-access.md) | The templates, the registration, the requests, `ISupportAccessService`, the row access rules, the events and the errors |
 | [Erasure](docs/erasure/overview.md) | A supporting domain for a request to erase the personal data of a person: its scope, its packages, the classes and the integration events between the modules |
 | [Erasure: requesting and carrying out an erasure](docs/erasure/using-erasure.md) | The templates, the modules of a scope, the handler of a module, the receipt, `IErasureService`, the row level security, the events and the refusals |
+| [Recycle bin](docs/recycle-bin/overview.md) | A supporting domain for records that a person deletes: its scope, its packages, the classes, the two rounds of a purge and the result of a purge |
+| [Recycle bin: deleting, restoring and purging a record](docs/recycle-bin/using-recycle-bin.md) | The templates, the kinds, `IRecycleBinService`, the part of a module in the purge, the worker, the row level security, the events and the refusals |
 | [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
 | [Audit: storing and reading entries](docs/audit/storing-and-reading.md) | The table and its retention, the row access rules, `IAuditReader`, the DataLoader and Audit with Tenancy |
@@ -140,7 +142,7 @@ public partial class Order { }
 | [Live objects and their changes](docs/realtime/using-realtime.md) | `[Realtime]`, the table `Changes`, `AddRealtime<TContext>()`, the source schema `realtime`, the queries of a client and the RLS of the table |
 | [Search](docs/search/overview.md) | A supporting domain for one search box over several modules: `[Searchable]`, `IsSearchable()` and `ISearchService` |
 | [Search records of several modules](docs/search/using-search.md) | `AddSearch<TContext>()`, `ISearchRows`, the GraphQL field `search` per module with `@defer`, the order of the hits and the limits |
-| [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` for a Word document to a PDF, with Gotenberg as the provider |
+| [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` converts a Word document to a PDF and merges PDFs, with Gotenberg as the provider |
 | [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
 | [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
 | [Features: copy of the facts per module](docs/features/copies.md) | The events, the table `FeatureCopies` and the handlers of a module |
@@ -274,6 +276,9 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Erasure` | [Erasure](docs/erasure/overview.md), a supporting domain for requests to erase the personal data of a person. A request has one step per module. The package contains no database code. |
 | `DylansTechStack.Pro.Erasure.Abstractions` | The value objects of Erasure, such as `ErasureScope` and `ErasureModule`, for a contracts project. |
 | `DylansTechStack.Pro.Erasure.EntityFramework` | The tables of the requests in a context of your own, the table of the receipts in each module that erases rows, and the registration of the service. |
+| `DylansTechStack.Pro.RecycleBin` | [Recycle bin](docs/recycle-bin/overview.md), a supporting domain for deleted records. A purge counts and erases the data of a record in every module. The package contains no database code. |
+| `DylansTechStack.Pro.RecycleBin.Abstractions` | The value objects of Recycle bin, such as `RecycledKind` and `PurgeCount`, for a contracts project. |
+| `DylansTechStack.Pro.RecycleBin.EntityFramework` | The tables of the list in a context of your own, the table of the receipts in each module that takes part in a purge, and the registration of the service. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
 | `DylansTechStack.Pro.Audit` | [Audit](docs/audit/overview.md), a supporting domain. The package has the entry, its values and the interfaces to record and read. It references no database. |
 | `DylansTechStack.Pro.Audit.EntityFramework` | Records the changes of a context through its outbox, stores the entries of every module in one table and deletes expired entries. |
@@ -299,7 +304,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Realtime.Tenancy` | The tenant of the caller from Tenancy, and the system work in that tenant that reads the table `Changes`. |
 | `DylansTechStack.Pro.Search` | [Search](docs/search/overview.md), a supporting domain: `[Searchable]`, `ISearchService`, the hits and the generator. No database in it. |
 | `DylansTechStack.Pro.Search.EntityFramework` | `AddSearch<TContext>()`, `ISearchRows` and the query of a search on Postgres. |
-| `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` for a Word document to a PDF, through Gotenberg. |
+| `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` converts a Word document to a PDF and merges PDFs, through Gotenberg. |
 | `DylansTechStack.Pro.Features` | [Features](docs/features/overview.md), a supporting domain: a catalogue of features, rollout rules, grants, switches and `[RequiresFeature]`. The package contains no database code. |
 | `DylansTechStack.Pro.Features.EntityFramework` | The tables of Features in a context of your own, the store of `FeatureService`, and the table `FeatureCopies` for a module with a copy. |
 | `DylansTechStack.Pro.Features.Tenancy` | The tenant on every new grant, switch and label assignment. |

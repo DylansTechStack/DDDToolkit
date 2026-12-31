@@ -30,9 +30,9 @@ The client has the contact Tove and the location Pier 12.
   deletes a row. The log is optional.
 
 `DeactivateAsync` sets `IsActive` of a client to `false`. A record of another module, such as a project, keeps the id of the
-client. `MergeAsync` is the only method that deletes a client. `MergeAsync` moves the contacts, locations, notes and the
-clients below from one client to another client. `MergeAsync` then deletes the first client and raises `ClientMerged` with
-both ids.
+client. `DeleteAsync` sets `IsActive` to `false` and `IsDeleted` to `true`. `RestoreAsync` undoes the delete. `EraseAsync` and `MergeAsync` remove the row
+of a client. `MergeAsync` moves the contacts, locations, notes and the clients below from one client to another client.
+`MergeAsync` then removes the first client and raises `ClientMerged` with both ids.
 
 Clients has no permissions. The application puts an access attribute on its request, such as
 `[RequiresPermission("clients.manage")]`. The access check refuses a caller without the permission. `DTS.Clients.Tenancy`
