@@ -27,9 +27,9 @@ The diagram shows the path of one mail (purple: the package; green: your applica
 
 ```mermaid
 flowchart LR
-    handler["<b>Your handler</b><br/><small>OutgoingMail</small>"]
+    handler["<b>Your handler</b><br/><small>OutgoingMail and its files</small>"]
     service["<b>MailService</b><br/><small>asks IOutboundPolicy</small>"]
-    transport["<b>Your IMailTransport</b><br/><small>RoutedMail</small>"]
+    transport["<b>Your IMailTransport</b><br/><small>RoutedMail and its files</small>"]
     provider["<b>Mail provider</b><br/><small>SMTP or HTTP API</small>"]
     handler --> service --> transport --> provider
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
