@@ -13,7 +13,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Added
 
 - The Extensibility pages and the agent skill describe the places of a record type in DTS Pro: `AllowPlaceAsync`, `DisallowPlaceAsync` and
-  `FieldSchema.AllowsPlace`. A tenant sets the type of the record that can be directly above a record of a type.
+  `FieldSchema.AllowsPlace`. A tenant lists the places of a record type. For example, a painting job can be directly below a repair or at the
+  top. A record of a type without places can be at the top or below a record of any type.
 
 ## [0.102.0] - 2026-12-31
 
