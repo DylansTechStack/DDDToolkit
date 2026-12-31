@@ -280,6 +280,7 @@ const sidebars = {
             { type: 'doc', id: 'communication/overview', label: 'Overview' },
             { type: 'doc', id: 'communication/notifications', label: 'Notifications' },
             { type: 'doc', id: 'communication/phone-push', label: 'Push to phones' },
+            { type: 'doc', id: 'communication/browser-push', label: 'Push to browsers' },
           ],
         },
         {
