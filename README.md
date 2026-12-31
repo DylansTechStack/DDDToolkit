@@ -140,7 +140,7 @@ public partial class Order { }
 | [Live objects and their changes](docs/realtime/using-realtime.md) | `[Realtime]`, the table `Changes`, `AddRealtime<TContext>()`, the source schema `realtime`, the queries of a client and the RLS of the table |
 | [Search](docs/search/overview.md) | A supporting domain for one search box over several modules: `[Searchable]`, `IsSearchable()` and `ISearchService` |
 | [Search records of several modules](docs/search/using-search.md) | `AddSearch<TContext>()`, `ISearchRows`, the GraphQL field `search` per module with `@defer`, the order of the hits and the limits |
-| [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` for a Word document to a PDF, with Gotenberg as the provider |
+| [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` converts a Word document to a PDF and merges PDFs, with Gotenberg as the provider |
 | [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
 | [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
 | [Features: copy of the facts per module](docs/features/copies.md) | The events, the table `FeatureCopies` and the handlers of a module |
@@ -299,7 +299,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Realtime.Tenancy` | The tenant of the caller from Tenancy, and the system work in that tenant that reads the table `Changes`. |
 | `DylansTechStack.Pro.Search` | [Search](docs/search/overview.md), a supporting domain: `[Searchable]`, `ISearchService`, the hits and the generator. No database in it. |
 | `DylansTechStack.Pro.Search.EntityFramework` | `AddSearch<TContext>()`, `ISearchRows` and the query of a search on Postgres. |
-| `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` for a Word document to a PDF, through Gotenberg. |
+| `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` converts a Word document to a PDF and merges PDFs, through Gotenberg. |
 | `DylansTechStack.Pro.Features` | [Features](docs/features/overview.md), a supporting domain: a catalogue of features, rollout rules, grants, switches and `[RequiresFeature]`. The package contains no database code. |
 | `DylansTechStack.Pro.Features.EntityFramework` | The tables of Features in a context of your own, the store of `FeatureService`, and the table `FeatureCopies` for a module with a copy. |
 | `DylansTechStack.Pro.Features.Tenancy` | The tenant on every new grant, switch and label assignment. |
