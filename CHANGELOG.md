@@ -8,6 +8,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- The Extensibility pages and the agent skill describe the places of a record type in DTS Pro: `AllowPlaceAsync`, `DisallowPlaceAsync` and
+  `FieldSchema.AllowsPlace`. A tenant sets the type of the record that can be directly above a record of a type.
+
 ## [0.102.0] - 2026-12-31
 
 ### Added
