@@ -321,6 +321,23 @@ with plain HTTP routes uses Storage without it.
 The category comes from the content type by a fixed map: `Image`, `Document`, `Spreadsheet`, `Presentation`, `Video`,
 `Audio`, `Archive` or `Other`. `FileCategories.Of("application/pdf")` returns `Document`.
 
+## Move a file to another target
+
+`MoveAsync(id, kind, target)` gives a stored file another kind and target. For example, Leo adds a PDF to a request for an
+inspection. Ada approves the request, and the PDF becomes a report of the inspection:
+
+```csharp
+var moved = await files.MoveAsync(file, "report", new FileTarget("inspection", inspection.Value), cancellationToken);
+```
+
+- The object keeps its bucket and its path, so a signed URL stays valid. The new kind needs the same bucket as the file.
+- The service checks the content type and the size against the new kind.
+- The file raises the domain event `FileMoved` with the old and the new target. The file raises no `FileStored` and no `FileRemoved`.
+- `MoveAsync` returns the refusal `Storage.File.NotStored` for a pending or removed file.
+- The new kind cannot be a slot or an image kind. `MoveAsync` throws an `ArgumentException` for such a kind.
+
+After the move, the `[RowAccess]` rules of the application filter the file by its new kind and target.
+
 ## Remove files and the sweep
 
 `RemoveAsync(id)`, `RemoveAsync(ids)`, `ClearSlotAsync(kind, target)` and `RemoveTargetAsync(target)` set the status `Removed`. The sweep
@@ -354,6 +371,7 @@ Without Tenancy, the sweep runs once, as system work without row access rules. A
 | `Storage.Image.TooLarge` | The image is wider or higher than the kind allows. |
 | `Storage.File.NotUploaded` | Object storage has no object for the file. |
 | `Storage.File.NotPending` | The upload of the file is complete already. |
+| `Storage.File.NotStored` | The file is pending or removed, so the file cannot move. |
 | `Storage.Slot.Changed` | Another file filled the slot at the same moment. |
 | `Storage.File.NotFound` | No file with the id exists for the caller. |
 | `Storage.Quota.Exceeded` | The upload would go over the cap. |

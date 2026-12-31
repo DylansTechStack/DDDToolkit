@@ -60,7 +60,7 @@ registers the handlers. The worker skips a kind without a handler.
 ```csharp
 services.AddJobs<Job>(options =>
 {
-    options.AddKind<CountInspections>(CountInspections.Kind);
+    options.AddKind<CountInspections>(CountInspections.Kind, kind => kind.MaxAtATime = 1);
     options.RunWorker = true;
 });
 services.AddJobsEntityFramework<InspectionsContext>();
@@ -68,8 +68,8 @@ services.AddJobHandler<CountInspections, CountInspectionsHandler>();
 services.AddScoped<IJobScope<Job>, InspectionJobs>();
 ```
 
-The sample has one host, so the host adds the jobs and runs them. `AddKind` takes a second argument for the options of a kind,
-for example `kind => kind.ClaimFor = TimeSpan.FromMinutes(10)`.
+The sample has one host, so the host adds the jobs and runs them. The second argument of `AddKind` sets the options of
+a kind. The sample counts the inspections of one project at a time.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -84,7 +84,7 @@ for example `kind => kind.ClaimFor = TimeSpan.FromMinutes(10)`.
 Set `MaxAtATime` for a kind with many slow jobs, such as a job that calls an AI model for each photo of an inspection. With
 `Concurrency` 2 and `MaxAtATime` 1, the worker runs at most one job of this kind at a time. The worker uses its second place for
 jobs of other kinds. Each host counts its own jobs of the kind, so two hosts with `RunWorker = true` can run two jobs of the kind
-at the same time. The option is in DTS Pro since 0.102.0.
+at the same time. The option is in DTS Pro since 0.104.0.
 
 Each module with jobs has its job class, its table and its call to `AddJobs`. A host with two of these modules has two classes
 with the name `JobQueue`. One module renames its classes with `[assembly: TemplateFacadeName("JobQueue", "InspectionJobQueue")]`.
