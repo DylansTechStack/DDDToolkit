@@ -795,7 +795,7 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Mark a list with `[ChoiceList("client-contacts", WhenGone = WhenGone.Clear)]`. Call `ClearGoneAsync` before the save of a change that removes a
   chosen person from the list, such as another client of the work order.
 - A tenant makes types of a record, such as "Repair" for a work order, with `[Extensible("Works.WorkOrder", HasRecordTypes = true)]` and
-  `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `SetParentAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
+  `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `SetParentAsync`, `AllowPlaceAsync`, `DisallowPlaceAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
   aggregate or table for such types. The generator writes `RecordType` and `ChangeRecordType(schema, recordType)`.
 - A field belongs to every record or to one or more types: `new NewField(label, type) { RecordTypes = ["repair"] }`, and
   `SetRecordTypesAsync(field, recordTypes)` of the field service. Pass `workOrder.RecordType` to `schema.Read` and `schema.For`. A record
@@ -803,6 +803,9 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - A subtype has the fields of the type above it: `new NewRecordType(label) { Parent = "repair" }` or `SetParentAsync("quay_repair", "repair")`.
   There is one level. Check a field with `schema.AppliesTo(field, recordType)`, because `field.AppliesTo` does not know the type above.
   `schema.SubtypesOf("repair")` gives the keys for a filter on every repair.
+- A type can have places in a hierarchy of records, such as a pump below a station: `AllowPlaceAsync("pump", "station")`, with `null` for the
+  top. A type without places can stand everywhere. Check the place in the command that makes or moves a record with
+  `schema.AllowsPlace(recordType, typeAbove)`. Do not use `Parent` for this, because `Parent` gives a type the fields of another type.
 - Types in code of the application need no `HasRecordTypes`. Pass the key: `ChangeFields(schema, inputs, recordType: "pump")`.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every

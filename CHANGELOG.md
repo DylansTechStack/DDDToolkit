@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The Extensibility pages and the agent skill describe the places of a record type in DTS Pro: `AllowPlaceAsync`, `DisallowPlaceAsync` and
+  `FieldSchema.AllowsPlace`. A tenant sets which type of record can stand below which other type.
+
 ## [0.99.0] - 2026-12-31
 
 DTS Pro 0.99.0 comes out after this release. The core has no change of its code since 0.94.1.

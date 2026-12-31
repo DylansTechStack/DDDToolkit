@@ -74,6 +74,7 @@ var added = await recordTypes.AddAsync<WorkOrder>(
 | `AddAsync` | Adds a type after the last type. The key comes from the label, so "Large repair" gets the key `large_repair`. |
 | `RenameAsync`, `DescribeAsync`, `SetIconAsync` | Change the label, the description or the icon. The key stays the same. |
 | `SetParentAsync` | Puts a type below another type, or at the top. |
+| `AllowPlaceAsync`, `DisallowPlaceAsync` | Add and remove a place where the records of the type can stand in a hierarchy. |
 | `MoveAsync` | Moves a type in the list. The subtypes of a type come directly after that type. |
 | `ArchiveAsync`, `RestoreAsync` | Archive a type and restore it. |
 
@@ -126,6 +127,51 @@ var moved = await recordTypes.SetParentAsync<WorkOrder>("large_repair", "repair"
 - `ArchiveAsync` of a type does not archive its subtypes. A new subtype below an archived type is refused.
 - `WithFieldsOf` adds the new type to each field of the other type. A later field of the other type is not on the new type. Use `Parent`
   when the new type follows the other type.
+
+## Places in a hierarchy of records
+
+Some records form a hierarchy. For example, Harbor Works registers its installations, and a pump stands below a pumping station. The tenant
+sets the places of a type. A place is the type of the record directly above, or the top of the hierarchy.
+
+The diagram shows the places of the type "Pump". Purple: the type; green: a place that the tenant allowed; red: a place that is refused.
+
+```mermaid
+flowchart LR
+    pump["<b>Pump</b><br/><small>record type</small>"] --> station["<b>Pumping station</b><br/><small>allowed</small>"]
+    pump --> top["<b>Top</b><br/><small>allowed</small>"]
+    pump --> crane["<b>Crane</b><br/><small>refused</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class pump strong
+    class station,top good
+    class crane bad
+```
+
+**Works.Application/Installations/AllowInstallationTypePlace/AllowInstallationTypePlace.cs, the calls**
+
+```csharp
+var belowStation = await recordTypes.AllowPlaceAsync<Installation>("pump", "pumping_station", cancellationToken);
+var atTheTop = await recordTypes.AllowPlaceAsync<Installation>("pump", null, cancellationToken);
+```
+
+- A type without places can stand everywhere. After the first call of `AllowPlaceAsync`, a pump can stand only at the places in
+  `RecordType.Places`. After `DisallowPlaceAsync` removes the last place, a pump can stand everywhere again.
+- A type can have itself as a place, for example a folder below a folder.
+- Extensibility does not know which property of a record refers to the record above it. Your command checks the place when a person makes or
+  moves a record:
+
+  ```csharp
+  if (!schema.AllowsPlace(installation.RecordType!, above?.RecordType))
+  {
+      return new PlaceNotAllowed(installation.RecordType!);
+  }
+  ```
+
+- `AllowsPlace` returns `false` when the tenant has no type with one of the keys.
+- A removed place moves no record. The records that stand there stay.
+- `Places` and `Parent` are two different things. `Parent` gives a subtype the fields of the type above it. A subtype without places has the
+  places of the type above it. A place below "Pumping station" is also a place below the subtypes of "Pumping station".
 
 ## Choosing the types of a field
 
@@ -188,7 +234,8 @@ installation.ChangeFields(schema, inputs, recordType: "pump");
 
 ## Record types in GraphQL
 
-`AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon`, `parent` and `isArchived`.
+`AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon`, `parent`, `places` and `isArchived`.
+A place is a `RecordTypePlace` with `above`, the key of the type of the record directly above, or `null` for the top.
 `FieldDefinition` has `recordTypes`. The package adds no query and no mutation.
 
 The module Inspections of the [Tenancy sample](../tenancy/the-sample.md) has record types on its inspections:
