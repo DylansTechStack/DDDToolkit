@@ -834,7 +834,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Mark a list with `[ChoiceList("client-contacts", WhenGone = WhenGone.Clear)]`. Call `ClearGoneAsync` before the save of a change that removes a
   chosen person from the list, such as another client of the work order.
 - A tenant makes types of a record, such as "Repair" for a work order, with `[Extensible("Works.WorkOrder", HasRecordTypes = true)]` and
-  `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `SetParentAsync`, `AllowPlaceAsync`, `DisallowPlaceAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
+  `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `SetParentAsync`, `AllowPlaceAsync`, `DisallowPlaceAsync`,
+  `SetReleaseAsync`, `ClearReleaseAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
   aggregate or table for such types. The generator writes `RecordType` and `ChangeRecordType(schema, recordType)`.
 - `new NewField(label, type) { Source = FieldSource.Measured }` adds a field that a person cannot fill in. The module writes the value with
   `ChangeFieldsByModule`. `SetSourceAsync` changes the source until a record has a value.
@@ -848,6 +849,10 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - A type can have places in a hierarchy of records, such as a painting job below a repair: `AllowPlaceAsync("painting", "repair")`, with `null`
   for the top. A record of a type without places can be at every place. Check the place in the command that makes or moves a record with
   `schema.AllowsPlace(recordType, typeAbove)`. Do not use `Parent` for this, because `Parent` gives a type the fields of another type.
+- An audience is a group of readers from outside the tenant, such as `AudienceKey.Create("client")`. The tenant sets the moment per type with
+  `SetReleaseAsync("repair", new RecordTypeRelease(client, ReleaseMoment.Manual))`, and the audiences of a field with `SetVisibleToAsync(field, [client])`.
+  Read for a caller of the audience with `schema.VisibleTo(client)`. The application stores the release of a record, and its `[RowAccess]` rule
+  selects the released records. `schema.ReleaseTo(recordType, client)` returns the setting, and `schema.IsTrue(condition, ...)` checks a condition.
 - Types in code of the application need no `HasRecordTypes`. Pass the key: `ChangeFields(schema, inputs, recordType: "pump")`.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
