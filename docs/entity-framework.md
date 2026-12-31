@@ -928,8 +928,9 @@ var orders = await context.Database.InSnapshotAsync(
 - The transaction costs one round trip for the commit. With row level security in `Transaction` scope the settings of the caller cost
   one more.
 
-Two queries that must agree with each other also run in one snapshot. `GET /stock/overview` of the webshop sample reads the stock and
-the reservations this way, so the reserved quantity of a product equals the sum of the orders next to the product:
+Run two queries in one snapshot when the result of one query must match the result of the other. `GET /stock/overview` of the
+webshop sample reads the stock and the reservations this way. The `Reserved` quantity of a product then equals the sum of the
+quantities in the reserved order lines for that product:
 
 **`Examples/Modules/Inventory/Examples.Webshop.Inventory/Api/InventoryEndpoints.cs`**
 

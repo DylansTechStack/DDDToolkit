@@ -18,7 +18,7 @@ public static class InventoryEndpoints
 
         app.MapGet("/stock/overview", async (InventoryContext inventory, CancellationToken cancellationToken) =>
         {
-            // Two queries in one snapshot, so the reserved quantity equals the sum of the orders.
+            // The two queries run in one snapshot, so Reserved of an item equals the sum of the quantities of its reserved lines.
             var (items, reservations) = await inventory.Database.InSnapshotAsync(
                 async token => (
                     await inventory.StockItems.AsNoTracking().OrderBy(item => item.Sku).ToListAsync(token),
