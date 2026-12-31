@@ -10,14 +10,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-## [0.106.0] - 2026-12-31
-
 ### Added
 
 - The pages `docs/recycle-bin/overview.md` and `docs/recycle-bin/using-recycle-bin.md` describe Recycle bin of DTS Pro, a supporting
   domain for records that a person deletes. A purge erases the data of a record in every module.
 - The agent skill has the section Recycle bin.
 - The page `docs/clients/using-clients.md` and the agent skill describe `DeleteAsync`, `RestoreAsync` and `EraseAsync` of a client and a contact.
+
+### Changed
+
+- The page `how-a-request-is-checked` names the access file `20261231150131_access.projects.ddd.sql` of the Tenancy sample.
+
+## [0.106.0] - 2026-12-31
+
+### Added
 
 - `docs/document-conversion/overview.md` and the agent skill describe `IDocumentConverter.MergePdfsAsync` of DTS Pro, which merges PDFs into
   one PDF.
@@ -26,7 +32,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
-- The page `how-a-request-is-checked` names the access file `20261231150131_access.projects.ddd.sql` of the Tenancy sample.
 - The diagram in `docs/communication/overview.md` shows that `OutgoingMail` and `RoutedMail` have the files of a mail.
 
 ## [0.105.0] - 2026-12-31

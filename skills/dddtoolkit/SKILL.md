@@ -1082,7 +1082,7 @@ outbox.AddErasureReceiptEvents();
 ## Recycle bin
 
 An application in which a person deletes a record and can restore it for a number of days uses Recycle bin of DTS Pro
-(`DylansTechStack.Pro.RecycleBin`). One module keeps the list. After the purge date every module counts and then erases its data of the record.
+(`DylansTechStack.Pro.RecycleBin`, Pro 0.107.0). One module keeps the list. After the purge date every module counts and then erases its data of the record.
 
 ```csharp
 [RecycledRecordAggregate<RecycledRecordId>] public sealed partial class RecycledRecord;
