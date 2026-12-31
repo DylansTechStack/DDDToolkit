@@ -16,6 +16,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   domain for records that a person deletes. A purge erases the data of a record in every module.
 - The agent skill has the section Recycle bin.
 - The page `docs/clients/using-clients.md` and the agent skill describe `DeleteAsync`, `RestoreAsync` and `EraseAsync` of a client and a contact.
+
+- `docs/document-conversion/overview.md` and the agent skill describe `IDocumentConverter.MergePdfsAsync` of DTS Pro, which merges PDFs into
+  one PDF.
 - The page `docs/communication/notifications.md` and the agent skill describe `WithdrawAsync`, `Notification.ActorId` and
   `NotificationToText.NotificationId` of DTS Pro. A recipient can say that a notification was meant for someone else.
 
