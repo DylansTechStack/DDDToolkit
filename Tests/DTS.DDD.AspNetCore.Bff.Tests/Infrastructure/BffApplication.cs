@@ -74,7 +74,8 @@ internal sealed class BffApplication : IAsyncDisposable
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapBff();
+        app.MapBff().MapPost("/upstream-token", async (HttpContext context, IBffConnectionTokens tokens)
+            => await tokens.TakeAsync(context, "photo", context.RequestAborted) ?? "none");
         app.MapGet("/me", (HttpContext context) => context.User.Identity!.Name).RequireAuthorization();
         app.MapPost("/me", (HttpContext context) => context.User.Identity!.Name).RequireAuthorization();
         app.MapGet("/who", (HttpContext context) => context.User.Identity?.Name ?? "anonymous");

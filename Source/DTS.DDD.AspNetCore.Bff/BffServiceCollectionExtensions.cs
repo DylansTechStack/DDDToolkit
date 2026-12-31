@@ -52,6 +52,8 @@ public static class BffServiceCollectionExtensions
             .Validate(bff => !string.IsNullOrWhiteSpace(bff.CsrfHeader), "BffOptions.CsrfHeader must not be empty.")
             .Validate(bff => !string.IsNullOrWhiteSpace(bff.BearerScheme), "BffOptions.BearerScheme must not be empty.")
             .Validate(bff => bff.SessionLifetime > TimeSpan.Zero && bff.SignInLifetime > TimeSpan.Zero && bff.RefreshBefore >= TimeSpan.Zero, "The lifetimes of BffOptions must be positive.")
+            .Validate(bff => bff.ConnectionTokenLifetime > TimeSpan.Zero, "BffOptions.ConnectionTokenLifetime must be positive.")
+            .Validate(bff => bff.ConnectionAccess.Values.All(access => !string.IsNullOrWhiteSpace(access.Connection) && !string.IsNullOrWhiteSpace(access.Scopes)), "Every entry of BffOptions.ConnectionAccess needs a connection and scopes.")
             .ValidateOnStart();
 
         services.AddDataProtection();
@@ -62,6 +64,8 @@ public static class BffServiceCollectionExtensions
         services.TryAddSingleton<BffAccessTokens>();
         services.TryAddSingleton<BffSessions>();
         services.TryAddSingleton<IBffSignIn>(provider => provider.GetRequiredService<BffSessions>());
+        services.TryAddSingleton<BffConnectionTokenKeeper>();
+        services.TryAddSingleton<IBffConnectionTokens>(provider => provider.GetRequiredService<BffConnectionTokenKeeper>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<JwtBearerOptions>, BffBearerHandoff>());
 
         return services;
@@ -142,7 +146,7 @@ public static class BffApplicationExtensions
 
         group.MapGet("/session", (Delegate)BffEndpoints.SessionAsync);
         group.MapPost("/sign-out", (Delegate)BffEndpoints.SignOutAsync);
-        group.MapGet("/sign-in", (Delegate)BffEndpoints.SignIn);
+        group.MapGet("/sign-in", (Delegate)BffEndpoints.SignInAsync);
         group.MapGet("/callback", (Delegate)BffEndpoints.CallbackAsync).WithSignInLimit(signInLimit);
 
         return group;

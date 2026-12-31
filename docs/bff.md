@@ -118,6 +118,8 @@ sign-in endpoints would have no CSRF check.
 | `SessionLifetime` | 30 days | The longest life of a session. Supabase Auth can end a session earlier. |
 | `ApiPaths` | empty | The paths where a cookie that names no session gets 401, such as `/graphql`. Empty means every path outside `BasePath`. See [A cookie without a session](#a-cookie-without-a-session). |
 | `BearerScheme` | `Bearer` | The bearer scheme that validates the access token. |
+| `ConnectionAccess` | empty | The scopes at an upstream provider that a signed-in person can give, per name. See [Access to an upstream provider](#access-to-an-upstream-provider). |
+| `ConnectionTokenLifetime` | 5 minutes | How long an encrypted cookie keeps the token of the upstream provider. |
 
 | `SupabaseBffOptions` | Default | What it sets |
 |---|---|---|
@@ -198,6 +200,7 @@ Use a store when the API runs on more than one instance, or when a sign-out must
 | `GET /session` | Returns `{ "signedIn": true, "userId": "…", "expiresAt": "…", "email": "…", "signInMethods": ["password"] }`. See [The session endpoint](#the-session-endpoint). |
 | `POST /sign-out` | Revokes the session at Auth, deletes it and expires the cookie. `?scope=everywhere` ends every session of the person. |
 | `GET /sign-in?connection=azure&login_hint=&prompt=&return=/projects` | Starts the code flow with PKCE at Auth and redirects to the provider. |
+| `GET /sign-in?access=microsoft-photo&return=/profile` | Asks a signed-in person for the scopes of `ConnectionAccess`. See [Access to an upstream provider](#access-to-an-upstream-provider). |
 | `GET /callback` | Trades the code for tokens, sets the cookie and redirects to the return path. A failure adds `?sign_in_error=` with a code of `BffSignInErrors`. |
 | `POST /sign-in/password` | Signs in with `{ "email", "password" }`. Returns 204. |
 | `POST /sign-up` | Calls `/signup` of Auth. Returns 204 with a session (auto-confirm), otherwise 202. |
@@ -237,6 +240,71 @@ access token. See [Rate limits on the sign-in endpoints](#rate-limits-on-the-sig
   and `mfa`. The endpoint reads both forms.
 - Without a session every value is `false` or `null`. The endpoint also answers 200 when the cookie names no session.
 - The answer record marks `email` with `[MaskEmail]`, the data classification of DTS for an email address in a log.
+
+### Access to an upstream provider
+
+`BffOptions.ConnectionAccess` lets a signed-in person give a scope at an upstream provider for one call. For example, Ada copies her
+profile photo from Microsoft 365. Microsoft gives the photo only to a token with the scope `User.Read`. The normal sign-in does
+not ask for this scope. The host registers the scopes under a name, and maps an endpoint that takes the token:
+
+```csharp
+builder.Services.AddBff(bff =>
+    bff.ConnectionAccess["microsoft-photo"] = new BffConnectionAccess("azure", "openid profile email User.Read"));
+
+app.MapSupabaseBff().MapPost("/microsoft-photo", async (HttpContext context, IBffConnectionTokens tokens, IHttpClientFactory clients) =>
+{
+    if (await tokens.TakeAsync(context, "microsoft-photo", context.RequestAborted) is not { } token)
+    {
+        return Results.StatusCode(403);
+    }
+
+    using var request = new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me/photo/$value");
+    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    using var response = await clients.CreateClient().SendAsync(request, context.RequestAborted);
+    return response.IsSuccessStatusCode
+        ? Results.Bytes(await response.Content.ReadAsByteArrayAsync(context.RequestAborted), "image/jpeg")
+        : Results.NotFound();
+});
+```
+
+The diagram shows the way of the token of Microsoft (purple: the steps of the BFF; green: the endpoint of the host with the token;
+grey: Microsoft, which is not part of the package; red: a refusal, and the browser keeps its session).
+
+```mermaid
+flowchart LR
+    start["<b>/bff/sign-in?access=</b><br/><small>needs a session</small>"]:::strong
+    microsoft["<b>Microsoft</b><br/><small>Ada gives User.Read</small>"]:::muted
+    callback["<b>/bff/callback</b><br/><small>same person?</small>"]:::strong
+    cookie["<b>Encrypted cookie</b><br/><small>5 minutes</small>"]:::strong
+    take["<b>TakeAsync</b><br/><small>once</small>"]:::good
+    refused["<b>?sign_in_error=</b><br/><small>other_account</small>"]:::bad
+    start --> microsoft --> callback --> cookie --> take
+    callback -->|other person| refused
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+1. The web app opens `/bff/sign-in?access=microsoft-photo&return=/profile`. The browser sends the name and no scopes. A name that
+   the host did not register gets 400.
+2. `GET /callback` trades the code. Auth returns the token of Microsoft in `provider_token`, once. The BFF revokes the session that
+   Auth started for this code, and the session of the browser stays.
+3. The BFF keeps the token in the encrypted cookie `{CookieName}-connection` for `ConnectionTokenLifetime`. The cookie is
+   `HttpOnly` and `SameSite=Strict`, and the browser sends it only below `/bff`. Map the endpoint on the group that
+   `MapSupabaseBff()` returns.
+4. `IBffConnectionTokens.TakeAsync` returns the token and expires the cookie. `TakeAsync` returns `null` for another
+   person or another name.
+
+`MicrosoftPhoto.cs` of the webshop sample `Examples.Webshop.Host` has this endpoint.
+
+The callback adds these codes to `?sign_in_error=` besides the codes of a sign-in:
+
+| Code | When |
+|---|---|
+| `not_signed_in` | The browser has no session. |
+| `other_account` | The person chose the Microsoft account of another person. |
+| `provider_error` | The person or the organization refused the scope, or Auth returned no `provider_token`. |
 
 ### Password reset
 

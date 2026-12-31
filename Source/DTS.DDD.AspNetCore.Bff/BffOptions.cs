@@ -59,6 +59,16 @@ public sealed class BffOptions
 
     /// <summary>The name of the bearer scheme that validates the access token. Default <c>Bearer</c>.</summary>
     public string BearerScheme { get; set; } = "Bearer";
+
+    /// <summary>
+    /// The access to an upstream provider that <c>GET {BasePath}/sign-in?access={name}</c> asks for, per name. For example
+    /// <c>ConnectionAccess["microsoft-photo"] = new("azure", "openid profile email User.Read")</c>. The browser sends only
+    /// the name, so a link cannot ask for other scopes. Default: empty.
+    /// </summary>
+    public IDictionary<string, BffConnectionAccess> ConnectionAccess { get; } = new Dictionary<string, BffConnectionAccess>(StringComparer.Ordinal);
+
+    /// <summary>How long an encrypted cookie keeps the token of a connection access. Default: 5 minutes.</summary>
+    public TimeSpan ConnectionTokenLifetime { get; set; } = TimeSpan.FromMinutes(5);
 }
 
 /// <summary>The session cookie of one host in <see cref="BffOptions.HostCookies"/>.</summary>

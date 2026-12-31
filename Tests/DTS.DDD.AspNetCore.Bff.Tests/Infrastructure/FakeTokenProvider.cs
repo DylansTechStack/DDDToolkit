@@ -77,6 +77,12 @@ internal sealed class FakeTokenProvider : IBffTokenProvider
         return Task.FromResult(Issue(signIn.UserId));
     }
 
+    /// <summary>The token of the upstream provider in the next answer to the code of a connection access.</summary>
+    public string? ConnectionToken { get; set; } = "fake-upstream-token";
+
+    public async Task<BffConnectionTokens> ExchangeConnectionCodeAsync(string code, string codeVerifier, Uri redirectUri, CancellationToken cancellationToken)
+        => new(await ExchangeCodeAsync(code, codeVerifier, redirectUri, cancellationToken), ConnectionToken);
+
     /// <summary>A token pair for <paramref name="userId"/>, as after a sign-in without the code flow.</summary>
     public BffTokens Issue(string userId)
     {

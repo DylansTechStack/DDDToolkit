@@ -1122,6 +1122,10 @@ app.MapSupabaseBff();       // also maps the endpoints of MapBff()
   such as `/graphql`. By default it covers every path outside `/bff`. `GET /bff/session` answers `signedIn: false`.
 - `GET /bff/session` returns `signedIn`, `userId`, `expiresAt`, and `email` and `signInMethods` from the claims
   `email` and `amr` of the access token. Show the email from there. Do not decode a token in the browser.
+- For one call to the API of an upstream provider, such as the profile photo of Microsoft Graph, register the scopes with
+  `bff.ConnectionAccess["microsoft-photo"] = new BffConnectionAccess("azure", "openid profile email User.Read")` and open
+  `/bff/sign-in?access=microsoft-photo&return=/profile`. An endpoint on the group of `MapSupabaseBff()` takes the token once with
+  `IBffConnectionTokens.TakeAsync(context, "microsoft-photo", ct)`. The session stays, and the browser never sees the token.
 - `POST /bff/recover` with `{ "email" }` sends the reset mail of Supabase Auth with a redirect to `/bff/confirm`. It
   returns 202 for a known and an unknown address.
 - Auth counts its rate limits per IP address, and every call of the BFF comes from the API. On hosted Supabase, turn
