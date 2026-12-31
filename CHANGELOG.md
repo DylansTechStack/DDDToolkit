@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `docs/document-conversion/overview.md` and the agent skill describe `IDocumentConverter.MergePdfsAsync` of DTS Pro, which merges PDFs into
+  one PDF.
+
 ## [0.105.0] - 2026-12-31
 
 ### Added
