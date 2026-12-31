@@ -883,6 +883,54 @@ A read returns the version with the data, in the body or as an `ETag`. A client 
 the same last-write-wins behaviour as before. In GraphQL the conflict is a
 [`ConcurrencyConflictError`](graphql.md#typed-errors-in-mutation-payloads) in the mutation's payload.
 
+## Split queries in a snapshot
+
+`AsSplitQuery()` sends one SQL query for the list and one for each collection. In PostgreSQL each of those SQL queries sees
+the rows that are committed when it starts. A row that someone else adds in between is in the second SQL query and missing in
+the first. What the application then gets depends on the version of Entity Framework:
+
+- Entity Framework 11 throws a `DbQueryConcurrencyException`. GraphQL returns "Unexpected Execution Error" for the field.
+- Entity Framework 10 can return an entity with an empty collection, without an error.
+
+The diagram shows a list of orders with their lines. Purple is the order that someone adds, red is the SQL query that no longer
+fits.
+
+```mermaid
+flowchart LR
+    first["<b>Orders</b><br/><small>query 1 reads order 7</small>"] --> added["<b>Order 8</b><br/><small>saved by someone else</small>"]
+    added --> second["<b>Lines</b><br/><small>query 2 reads lines of 7 and 8</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class added strong
+    class second bad
+```
+
+`InSnapshotAsync` runs the read in a transaction in which every SQL query sees the same rows. This is the solution that the
+[documentation of Entity Framework](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/breaking-changes) gives:
+
+```csharp
+var orders = await context.Database.InSnapshotAsync(
+    token => context.Orders.AsNoTracking().AsSplitQuery()
+        .Include(order => order.Lines)
+        .Include(order => order.Payments)
+        .Where(order => order.CustomerId == customer)
+        .ToListAsync(token),
+    cancellationToken);
+```
+
+- Load the rows inside the read, for example with `ToListAsync`. A query that runs after the read runs outside the transaction.
+- On PostgreSQL the transaction has the isolation level `RepeatableRead`, which is a snapshot there. On another relational
+  database it has `Serializable`. A write by someone else waits there until the read is done.
+- When the context already has a transaction, the read runs in that transaction. The isolation level of that transaction then
+  decides what the SQL queries see. The default level of PostgreSQL, `ReadCommitted`, gives no snapshot.
+- [Row level security](row-level-security.md) works in both scopes. The transaction runs as the caller who began it.
+- The transaction costs one round trip for the commit. With row level security in `Transaction` scope the settings of the caller cost
+  one more.
+
+A list with one collection needs neither `AsSplitQuery()` nor a snapshot. Leave `AsSplitQuery()` out, and Entity Framework reads the list
+and the collection with one SQL query. Use `AsSplitQuery()` for two or more collections, because one SQL query then returns every
+combination of their rows.
+
 ## Migrations
 
 Migrations need no extra steps. The toolkit adds types and configuration to your own `DbContext` model, so everything
