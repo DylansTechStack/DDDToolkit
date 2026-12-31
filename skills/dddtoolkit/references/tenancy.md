@@ -524,8 +524,8 @@ public sealed partial class ShopSeat
   button calls `UnsubscribeAsync(token, everyType, ct)`. For a mail to a recipient, `UnsubscribeAsync` writes a
   preference of the recipient with `DeliveryChoice.Off` for each channel of the type. For an overview mail, `UnsubscribeAsync`
   switches off the mail of each type in the overview. For a mail to `ToAddress` or a deleted delivery, `UnsubscribeAsync` stores a
-  `MailOptOut` for the address. With `everyType`, `UnsubscribeAsync` switches off every type. With row level security, call both methods in `tenancy.BeginSystemBypassingRowAccess()`, because the token has no
-  tenant. See `docs/communication/notifications.md`.
+  `MailOptOut` for the address. With `everyType`, `UnsubscribeAsync` switches off every type. With row level security, call
+  both methods in `tenancy.BeginSystemBypassingRowAccess()`, because the token has no tenant. See `docs/communication/notifications.md`.
 - **Keep access out of the domain project.** `ScopeToTenant` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, `[RecordsWhoChanged<SeatId>]`, Membership's `[At]` and the core's `[Owner]`.
