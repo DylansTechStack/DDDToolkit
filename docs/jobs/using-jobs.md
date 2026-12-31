@@ -60,7 +60,7 @@ registers the handlers. The worker skips a kind without a handler.
 ```csharp
 services.AddJobs<Job>(options =>
 {
-    options.AddKind<CountInspections>(CountInspections.Kind);
+    options.AddKind<CountInspections>(CountInspections.Kind, kind => kind.MaxAtATime = 1);
     options.RunWorker = true;
 });
 services.AddJobsEntityFramework<InspectionsContext>();
@@ -68,8 +68,8 @@ services.AddJobHandler<CountInspections, CountInspectionsHandler>();
 services.AddScoped<IJobScope<Job>, InspectionJobs>();
 ```
 
-The sample has one host, so the host adds the jobs and runs them. `AddKind` takes a second argument for the options of a kind,
-for example `kind => kind.ClaimFor = TimeSpan.FromMinutes(10)`.
+The sample has one host, so the host adds the jobs and runs them. The second argument of `AddKind` sets the options of
+a kind. The sample counts the inspections of one project at a time.
 
 | Option | Default | What it does |
 |---|---|---|
