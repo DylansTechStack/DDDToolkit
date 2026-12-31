@@ -720,8 +720,9 @@ app.MapPost("/unsubscribe/{token}", async (string token, bool everyType, INotifi
 - For an overview mail, `UnsubscribeAsync` switches off the mail of each type in the overview. The other channels stay on.
 - For a mail to `ToAddress`, such as an invitation, `UnsubscribeAsync` stores a `MailOptOut` for the address. The same
   happens for a delivery that was deleted.
-- With `everyType: true`, `UnsubscribeAsync` switches off every type that Ada may switch off, on every channel. The same
-  happens for the link of an overview mail. A mail to `ToAddress` stores an opt-out for every type.
+- With `everyType: true`, `UnsubscribeAsync` switches off every type that Ada may switch off, on every channel.
+  The link of an overview mail then also switches off every type on every channel. For a mail to `ToAddress`,
+  `UnsubscribeAsync` stores an opt-out for every type.
 
 A token has no tenant, so `UnsubscribeLinkAsync` and `UnsubscribeAsync` read the rows of every tenant to find the delivery. An
 application with row level security calls both methods in `BeginSystemBypassingRowAccess()`. The methods change the settings in the scope of
