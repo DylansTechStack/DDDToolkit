@@ -103,7 +103,7 @@ Use the value in the call to the other system. Do not return the value from a qu
 
 | Error | When |
 |---|---|
-| `Secrets.Secret.NotFound` | The scope of the caller, such as the tenant, has no secret with the id. |
+| `<Module>.<Class>.NotFound`, such as `Inspections.StoredSecret.NotFound` | The scope of the caller, such as the tenant, has no secret with the id. |
 | `Secrets.Secret.Revoked` | The secret was revoked. |
 | `Secrets.Secret.Unreadable` | The vault cannot return the value. The log holds the exception. |
 | `Secrets.Secret.Length-Invalid` | The value is empty or longer than `MaxLength`. |
