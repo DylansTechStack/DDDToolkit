@@ -170,8 +170,8 @@ query {
 2. The client reads its objects.
 3. The client subscribes to `nodeChanges`, and calls `changes` with the cursor of step 1.
 
-Step 3 returns the changes that a save made after step 1. On Postgres the cursor leaves out a change while an earlier
-transaction still runs, and `changes` returns that change later. A tenant without changes gets a cursor that never expires.
+Step 3 returns the changes that a save made after step 1. On Postgres `changesCursor` returns the cursor of the newest
+change whose earlier transactions have all ended. `changes` returns a later change after its transaction ends. A tenant without changes gets a cursor that never expires.
 
 ## Send a change from a handler
 
