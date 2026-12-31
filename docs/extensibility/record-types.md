@@ -295,7 +295,7 @@ installation.ChangeFields(schema, inputs, recordType: "pump");
 
 `AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon`, `parent`, `places`, `releases` and `isArchived`.
 A place is a `RecordTypePlace` with the field `above`. `above` has the key of the type of the record directly above, or `null` for the top.
-A `RecordTypeRelease` has `audience`, `moment`, `condition` and `isAutomatic`. `FieldDefinition` has `recordTypes` and `visibleTo`. The package adds no query and no mutation.
+A `RecordTypeRelease` has `audience`, `moment`, `condition` and `isAutomatic`. `FieldDefinition` has `recordTypes` and `audiences`. The package adds no query and no mutation.
 
 The module Inspections of the [Tenancy sample](../tenancy/the-sample.md) has record types on its inspections:
 
@@ -309,8 +309,8 @@ query {
 mutation {
   inspectionRecordTypeAdd(input: { label: [{ language: "en", text: "Crane inspection" }] }) { recordType { key } }
   inspectionRecordTypePlaceAllow(input: { key: "repeat_inspection", above: "crane_inspection" }) { recordType { places { above } } }
-  inspectionRecordTypeReleaseSet(input: { key: "crane_inspection", audience: "client", moment: MANUAL }) { recordType { releases { audience moment } } }
-  inspectionFieldAudiencesSet(input: { field: { key: "remarks" }, audiences: ["client"] }) { fieldDefinition { visibleTo } }
+  inspectionRecordTypeReleaseSet(input: { key: "crane_inspection", audience: "client", moment: manual }) { recordType { releases { audience moment } } }
+  inspectionFieldAudiencesSet(input: { field: { key: "remarks" }, audiences: ["client"] }) { fieldDefinition { audiences } }
 }
 ```
 
