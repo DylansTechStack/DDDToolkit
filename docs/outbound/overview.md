@@ -182,7 +182,7 @@ Without a registered `IOutboundCapture`, the default policy drops the message.
 
 A user can type the address of a request, such as the base URL of a connection to an ERP. Without a check, a user can let the host
 send a request to its own network, for example to `http://169.254.169.254`, the metadata service of the cloud. This attack is called
-server-side request forgery (SSRF). `PrivateNetworkGuard` refuses such a request. The class is in the package since 0.104.0.
+server-side request forgery (SSRF). `PrivateNetworkGuard` refuses a request to a private address. The class is in the package since 0.104.0.
 
 **Program.cs**
 
@@ -199,7 +199,7 @@ builder.Services.AddHttpClient("connections")
   list.
 - The handler does not refuse `http`. Check the scheme of the address yourself.
 
-`IOutboundPolicy` decides if a message may leave the environment. `PrivateNetworkGuard` checks where a request goes. A call to an address
+`IOutboundPolicy` decides if a message may leave the host. `PrivateNetworkGuard` checks where a request goes. A call to an address
 that a user typed needs both.
 
 ## Your own policy
