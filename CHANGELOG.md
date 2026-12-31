@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The pages `docs/recycle-bin/overview.md` and `docs/recycle-bin/using-recycle-bin.md` describe Recycle bin of DTS Pro, a supporting
+  domain for records that a person deletes. A purge erases the data of a record in every module.
+- The agent skill has the section Recycle bin.
+
 ## [0.104.0] - 2026-12-31
 
 ### Added
