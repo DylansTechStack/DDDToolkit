@@ -10,16 +10,16 @@ namespace DTS.DDD.EntityFramework;
 public static class SnapshotReads
 {
     /// <summary>
-    /// Runs <paramref name="read"/> in a transaction in which every query reads the same state of the database. Use it for
-    /// a list with <c>AsSplitQuery()</c>, which sends one SQL query for the list and one for each collection:
+    /// Runs <paramref name="read"/> in a transaction in which every query reads the same state of the database. Use <c>InSnapshotAsync</c>
+    /// for a list with <c>AsSplitQuery()</c>, which sends one SQL query for the list and one for each collection:
     /// <code>
     /// var orders = await context.Database.InSnapshotAsync(
     ///     token => context.Orders.AsNoTracking().AsSplitQuery().Where(order => order.CustomerId == customer).ToListAsync(token),
     ///     cancellationToken);
     /// </code>
     /// <para>
-    /// Without the transaction, a row that someone else adds between two of those queries is in the one and missing in the
-    /// other. Entity Framework 11 then throws a <c>DbQueryConcurrencyException</c>. Entity Framework 10 returns an entity
+    /// Without the transaction, a row that someone else adds between two of those queries is in the second query and missing in the
+    /// first. Entity Framework 11 then throws a <c>DbQueryConcurrencyException</c>. Entity Framework 10 returns an entity
     /// with an empty collection.
     /// </para>
     /// <para>

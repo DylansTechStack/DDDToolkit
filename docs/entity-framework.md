@@ -892,8 +892,8 @@ the first. What the application then gets depends on the version of Entity Frame
 - Entity Framework 11 throws a `DbQueryConcurrencyException`. GraphQL returns "Unexpected Execution Error" for the field.
 - Entity Framework 10 can return an entity with an empty collection, without an error.
 
-The diagram shows a list of orders with their lines. Purple is the order that someone adds, red is the SQL query that no longer
-fits.
+The diagram shows a list of orders with their lines (purple: the order that someone adds; red: the SQL query that reads lines of
+an order that the first SQL query did not read).
 
 ```mermaid
 flowchart LR
@@ -920,12 +920,26 @@ var orders = await context.Database.InSnapshotAsync(
 
 - Load the rows inside the read, for example with `ToListAsync`. A query that runs after the read runs outside the transaction.
 - On PostgreSQL the transaction has the isolation level `RepeatableRead`, which is a snapshot there. On another relational
-  database it has `Serializable`. A write by someone else waits there until the read is done.
-- When the context already has a transaction, the read runs in that transaction. The isolation level of that transaction then
-  decides what the SQL queries see. The default level of PostgreSQL, `ReadCommitted`, gives no snapshot.
-- [Row level security](row-level-security.md) works in both scopes. The transaction runs as the caller who began it.
+  database the transaction has `Serializable`. On such a database, a write by someone else can wait until the read is done.
+- When the context already has a transaction, the read runs in that transaction, with the isolation level of that transaction.
+  The default level of PostgreSQL, `ReadCommitted`, gives no snapshot.
+- [Row level security](row-level-security.md) works with `RowLevelSecurityScope.Connection` and with
+  `RowLevelSecurityScope.Transaction`. The transaction runs as the caller who began the transaction.
 - The transaction costs one round trip for the commit. With row level security in `Transaction` scope the settings of the caller cost
   one more.
+
+Two queries that must agree with each other also run in one snapshot. `GET /stock/overview` of the webshop sample reads the stock and
+the reservations this way, so the reserved quantity of a product equals the sum of the orders next to the product:
+
+**`Examples/Modules/Inventory/Examples.Webshop.Inventory/Api/InventoryEndpoints.cs`**
+
+```csharp
+var (items, reservations) = await inventory.Database.InSnapshotAsync(
+    async token => (
+        await inventory.StockItems.AsNoTracking().OrderBy(item => item.Sku).ToListAsync(token),
+        await inventory.StockReservations.AsNoTracking().Where(r => r.Status == ReservationStatus.Reserved).ToListAsync(token)),
+    cancellationToken);
+```
 
 A list with one collection needs neither `AsSplitQuery()` nor a snapshot. Leave `AsSplitQuery()` out, and Entity Framework reads the list
 and the collection with one SQL query. Use `AsSplitQuery()` for two or more collections, because one SQL query then returns every

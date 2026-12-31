@@ -121,6 +121,9 @@ GET {{host}}/payments
 ### The grinder is available again, the coffee is reserved.
 GET {{host}}/stock
 
+### The stock with the orders that reserved it. One snapshot gives both.
+GET {{host}}/stock/overview
+
 ### Repricing bumps the product's Version. Two of these at once gives one caller a 409. Ordering hears
 ### about the new price a second later; orders already placed keep the price they were placed at.
 PUT {{host}}/products/MUG/price
