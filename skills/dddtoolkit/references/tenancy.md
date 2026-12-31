@@ -479,6 +479,8 @@ public sealed partial class ShopSeat
   with more than one recipient. To show the mail status of a page of invitations, a DataLoader calls
   `ICommunicationRepositories.ListDeliveriesAboutAsync(subjectKind, subjectIds, typeKeys)` once per batch. One statement
   reads the deliveries of all invitations, each with its notification.
+- `INotificationPublisher<TRecipientId>` of Communication retracts notifications when the work is done. `RetractAsync` takes one subject.
+  `RetractKindAsync` takes the kind of the subjects, such as `safety-notice:42`, when the handler does not know their ids.
 - **Domain Connect** lets the DNS provider add the TXT record of a tenant domain after the person approves the record there. Set
   `options.Connect = new DomainConnectOptions { ProviderId = ..., ServiceId = ..., PrivateKey = ... }` in `AddTenancyDomains`. The default is off, and
   `Providers` holds Cloudflare. `domains.FindConnectProviderAsync(domain, user.Email, ct)` returns the name of the provider or `null`.
