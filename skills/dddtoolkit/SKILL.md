@@ -603,6 +603,9 @@ write a job table or a polling `BackgroundService` by hand.
 - Declare the class with `[JobAggregate<JobId>]`, map it with `modelBuilder.AddJobs(Database, scope: job => job.TenantId)`, and
   register it with `services.AddJobs<Job>(options => options.AddKind<CountInspections>("count-inspections"))` and
   `services.AddJobsEntityFramework<TContext>()`.
+  The second argument of `AddKind` sets the options of the kind: `MaxAttempts`, `ClaimFor` and `MaxAtATime`.
+  `MaxAtATime` (Pro 0.102.0) sets how many jobs of the kind one host runs at the same time, so slow jobs of one kind leave room for
+  jobs of other kinds.
 - `JobQueue.EnqueueAsync(new CountInspections(projectId), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
   kind waits per key. `startAt:` makes the job start later, and a second request with the key moves the start.
 - The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<CountInspections, CountInspectionsHandler>()`.
