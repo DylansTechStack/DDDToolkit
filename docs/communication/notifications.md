@@ -666,16 +666,69 @@ on with `SetOwnWeekAsync` and places `reports.ready` on Monday and Wednesday mor
 - `SetDaypartTimesAsync` changes the three times. The morning comes before midday, and midday before the end of the day.
 - Switching Own week off keeps the places. The waiting mail moves to the daily or weekly overview.
 
-## Unsubscribe and push
+## Unsubscribe
 
-- The worker makes an unsubscribe token for each mail of a type that the person may switch off, and passes it to the
-  composer as `UnsubscribeToken`. The token table stores only a SHA-256 hash of the token.
-- Your page calls `UnsubscribeLinkAsync(token)` to show what the link is about. The result has the type of the mail, the
-  delivery or the overview mail, and `AlreadyOff`. The call changes nothing.
-- The button on your page calls `UnsubscribeAsync(token, everyType)`. The link in a mail to Ada switches the type off on
-  every channel, as preferences of Ada. With `everyType` the call switches off every type that Ada may switch off.
-- A mail to `ToAddress`, such as an invitation, has no person with preferences. The link of that mail stores a mail opt-out
-  of the address.
+The worker makes an unsubscribe token for each mail of a type that the person may switch off, and passes the token to the
+composer as `UnsubscribeToken`. The table `UnsubscribeTokens` stores only a SHA-256 hash of the token. The footer of the mail
+links to a page of your application, such as `https://harbor.example/unsubscribe/<token>`.
+
+The diagram shows what `UnsubscribeAsync(token, everyType: false)` writes. Purple is the call, green is what the call stores,
+and grey is the link that changes nothing.
+
+```mermaid
+flowchart LR
+    call["<b>UnsubscribeAsync</b><br/><small>token of the mail</small>"]:::strong
+    call -->|mail to Ada| type["<b>Preferences of Ada</b><br/><small>the type is off on every channel</small>"]:::good
+    call -->|overview mail to Ada| digest["<b>Preferences of Ada</b><br/><small>the mail of each type in it is off</small>"]:::good
+    call -->|mail to an address| optout["<b>MailOptOut</b><br/><small>the address gets no mail of the type</small>"]:::good
+    call -->|deleted overview| none["<b>No change</b>"]:::muted
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+The page behind the link reads the link first and changes the preferences when the person presses the button. A mail scanner
+that opens every link then switches nothing off:
+
+```csharp
+app.MapGet("/unsubscribe/{token}", async (string token, INotificationService notifications, CancellationToken ct) =>
+{
+    var link = await notifications.UnsubscribeLinkAsync(token, ct);
+    return link.IsSuccess
+        ? Results.Ok(new { link.Value.TypeKey, link.Value.ChangesPreferences, link.Value.AlreadyOff })
+        : Results.NotFound();
+}).AllowAnonymous();
+
+app.MapPost("/unsubscribe/{token}", async (string token, bool everyType, INotificationService notifications, CancellationToken ct) =>
+    (await notifications.UnsubscribeAsync(token, everyType, ct)).IsSuccess
+        ? Results.NoContent()
+        : Results.NotFound()).AllowAnonymous();
+```
+
+`UnsubscribeLinkAsync` returns an `UnsubscribeLink` and changes nothing. The properties are:
+
+- `TypeKey` is the type of the mail, such as `reports.ready`. It is `null` for an overview mail.
+- `Delivery` is the delivery that sent the mail. Your page can read a column of your class from it, such as the tenant.
+- `Digest` is the overview mail, for the link of an overview mail.
+- `ChangesPreferences` is `true` when `UnsubscribeAsync` writes preferences of a person.
+- `AlreadyOff` is `true` when `UnsubscribeAsync(token, everyType: false)` would change nothing.
+
+`UnsubscribeAsync` does the following per kind of mail:
+
+- For a mail to Ada, `UnsubscribeAsync` writes a preference of Ada for each channel of the type, with the choice
+  `DeliveryChoice.Off`. The settings of Ada show the choice.
+- For an overview mail, `UnsubscribeAsync` switches off the mail of each type in the overview. The other channels stay on.
+- For a mail to `ToAddress`, such as an invitation, `UnsubscribeAsync` stores a `MailOptOut` for the address. The same
+  happens for a delivery that was deleted.
+- With `everyType: true`, `UnsubscribeAsync` switches off every type that Ada may switch off, on every channel. The same
+  happens for the link of an overview mail. A mail to `ToAddress` stores an opt-out for every type.
+
+A token has no tenant, so `UnsubscribeLinkAsync` and `UnsubscribeAsync` read the rows of every tenant to find the delivery. An
+application with row level security calls both methods in `BeginSystemBypassingRowAccess()`. The methods change the settings in the scope of
+`IDeliveryWorkScope.BeginFor` or `BeginForDigest`.
+
+## Push registration
+
 - `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth)` registers a browser each time the app opens. A
   subscription is live for 21 days after its last registration. A push service that answers 404 or 410 deletes it.
 - `RegisterExpoPushTokenAsync(owner, token, installId)` registers an app on a phone. [Push messages to phones](phone-push.md)

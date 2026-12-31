@@ -12,8 +12,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
-- The page `docs/communication/notifications.md` describes `UnsubscribeLinkAsync` of DTS Pro, the preferences that `UnsubscribeAsync`
-  switches off, and `ReadAt` of a notification that is read again.
+- The page `docs/communication/notifications.md` and the agent skill describe `UnsubscribeLinkAsync` of DTS Pro and the preferences that
+  `UnsubscribeAsync` switches off. The page also describes `ReadAt` of a notification that is read again.
 
 ## [0.99.0] - 2026-12-31
 

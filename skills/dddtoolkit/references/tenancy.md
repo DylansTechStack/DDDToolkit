@@ -519,6 +519,13 @@ public sealed partial class ShopSeat
   phone in `tenancy.BeginSystemIn(tenant, scope: ...)`, because the row can belong to the previous person on the phone. The
   `[RowAccess<PushSubscription>]` rule has `RowOperations.All`, with `RowAccessRoles.SystemIn` for the registration and
   `RowAccessRoles.System` for the receipts in `To`. See `docs/communication/phone-push.md`.
+- **Build the page of the unsubscribe link with two calls of `INotificationService`.** `UnsubscribeLinkAsync(token, ct)` returns an
+  `UnsubscribeLink` with `TypeKey`, `Delivery`, `Digest`, `ChangesPreferences` and `AlreadyOff`, and changes nothing. The
+  button calls `UnsubscribeAsync(token, everyType, ct)`. For a mail to a recipient, `UnsubscribeAsync` switches the type off on
+  every channel as preferences of the recipient. For an overview mail, it switches off the mail of each type in the overview.
+  For a mail to `ToAddress` or a deleted delivery, it stores a `MailOptOut` for the address. With `everyType` it switches off
+  every type. With row level security, call both methods in `tenancy.BeginSystemBypassingRowAccess()`, because the token has no
+  tenant. See `docs/communication/notifications.md`.
 - **Keep access out of the domain project.** `ScopeToTenant` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, `[RecordsWhoChanged<SeatId>]`, Membership's `[At]` and the core's `[Owner]`.
