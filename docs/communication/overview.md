@@ -72,7 +72,7 @@ allowlist and the virtual inbox.
 ## Write a transport
 
 `IMailTransport` has one method. `SendAsync` gets a `RoutedMail` with the sender, the routed address, the subject,
-the text and the optional HTML. The transport throws when the provider does not accept the mail.
+the text, the optional HTML, the headers and the files. The transport throws when the provider does not accept the mail.
 
 **SmtpMailTransport.cs**
 
@@ -86,6 +86,12 @@ public sealed class SmtpMailTransport(SmtpSettings settings) : IMailTransport
         {
             IsBodyHtml = mail.Html is not null,
         };
+        foreach (var file in mail.Attachments)
+        {
+            var type = new ContentType(file.ContentType) { Name = file.FileName };
+            message.Attachments.Add(new Attachment(new MemoryStream(file.Content.ToArray()), type));
+        }
+
         await client.SendMailAsync(message, cancellationToken);
     }
 }
@@ -165,6 +171,8 @@ returns `Delivered: false`. The log names no address. A cancelled `cancellationT
 - `OutgoingMail.SubjectMarker` goes in front of the tag, such as `[TEST]` for the mail of a test tenant.
 - `OutgoingMail.Headers` passes headers to the transport, such as `List-Unsubscribe`. A redirected mail drops every
   `List-Unsubscribe` header, because the address in the header belongs to the original recipient.
+- `OutgoingMail.Attachments` passes files to the transport, such as `appointment.ics`. A `MailAttachment` has a file name, a media
+  type and the bytes. A redirected mail keeps its files. The virtual inbox receives a mail without its files.
 - `OutgoingMail.Language` is the language of the mail. `RedirectPrefix` gets it, so the prefix can read
   `[voor leo@other.test] ` in Dutch.
 

@@ -505,6 +505,10 @@ public sealed partial class ShopSeat
   `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>` renders its content only in classic Outlook
   for Windows, and `<NotOutlook>` in every other mail client. The plain text part leaves out the content of `<Outlook>`
   and `<HtmlOnly>`.
+- **Send a file with a mail in `Attachments`.** Override `Attachments(model, what)` of a `RazorNotificationText` and return
+  `new MailAttachment("appointment.ics", "text/calendar", bytes)`. A mail outside the notifications sets
+  `OutgoingMail.Attachments`. Your `IMailTransport` adds `RoutedMail.Attachments` to the message. An overview mail has no files. See
+  `docs/communication/notifications.md`.
 - **Send push messages to an Expo app with `AddExpoPush`.** `services.AddExpoPush(expo => expo.AccessToken = ...)`
   (`DTS.Communication.Expo`) sends the deliveries on `OutboundChannel.Push` to phones. The access token is optional. The
   app sends its token and a random install id each time it opens, and your handler calls

@@ -249,8 +249,36 @@ public sealed class InvitationAcceptedText(MailRenderer renderer)
   declare `Recipient`, `UnsubscribeToken`, `Notification`, `Digest`, `Subject` and `Preheader`.
 - `Preheader` is the preview line that a mail client shows after the subject. Override `Preheader` on the text to give
   one.
+- Override `Attachments` on the text to send files with the mail, see [Files with a mail](#files-with-a-mail).
 - `RazorDigestText<TComponent>` renders the overview mail from a component with the parameter `Digest`.
 - A Razor component is code. Do not let a tenant edit a component.
+
+### Files with a mail
+
+The mail of a notification can have files. Harbor Works plans an inspection for Leo, and the mail to Leo has the appointment as a
+calendar file. Leo opens the file, and the calendar app adds the inspection.
+
+**Inspections/Notifications/InspectionPlannedText.cs**
+
+```csharp {7-8}
+public sealed class InspectionPlannedText(MailRenderer renderer)
+    : RazorNotificationText<InspectionPlanned, InspectionPlannedMail>(renderer)
+{
+    protected override string Title(InspectionPlanned model, NotificationToText what)
+        => "Inspection of " + model.Crane;
+
+    protected override IReadOnlyList<MailAttachment> Attachments(InspectionPlanned model, NotificationToText what)
+        => [new("appointment.ics", "text/calendar", Encoding.UTF8.GetBytes(InspectionCalendar.Write(model)))];
+}
+```
+
+- `InspectionCalendar.Write` is code of the application. The method writes the appointment as iCalendar text (RFC 5545).
+- `Attachments` runs for a mail only. A push message and the line in the notification list have no files.
+- The language of the recipient is the current culture while `Attachments` runs, so the file name can come from a resource file.
+- The delivery worker calls `Attachments` when the mail goes out. The database stores the facts of the notification and no file.
+- An overview mail has no files of the notifications in the overview.
+- A text without `RazorNotificationText` sets `ComposedNotification.Attachments`.
+- The transport of the application adds the files to the message, see [Write a transport](overview.md#write-a-transport).
 
 ### Texts of a Razor mail per language
 
