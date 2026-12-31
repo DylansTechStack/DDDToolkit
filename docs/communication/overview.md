@@ -171,8 +171,8 @@ returns `Delivered: false`. The log names no address. A cancelled `cancellationT
 - `OutgoingMail.SubjectMarker` goes in front of the tag, such as `[TEST]` for the mail of a test tenant.
 - `OutgoingMail.Headers` passes headers to the transport, such as `List-Unsubscribe`. A redirected mail drops every
   `List-Unsubscribe` header, because the address in the header belongs to the original recipient.
-- `OutgoingMail.Attachments` passes files to the transport, such as `appointment.ics`. A `MailAttachment` has a file name, a media
-  type and the bytes. A redirected mail keeps its files. The virtual inbox receives a mail without its files.
+- `OutgoingMail.Attachments` passes files to the transport, such as `appointment.ics`. A `MailAttachment` has a file name
+  (`FileName`), a content type (`ContentType`) and the bytes (`Content`). A redirected mail keeps its files. The virtual inbox receives a mail without its files.
 - `OutgoingMail.Language` is the language of the mail. `RedirectPrefix` gets it, so the prefix can read
   `[voor leo@other.test] ` in Dutch.
 

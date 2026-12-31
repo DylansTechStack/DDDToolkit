@@ -277,7 +277,7 @@ public sealed class InspectionPlannedText(MailRenderer renderer)
 - The language of the recipient is the current culture while `Attachments` runs, so the file name can come from a resource file.
 - The delivery worker calls `Attachments` when the mail goes out. The database stores the facts of the notification and no file.
 - An overview mail has no files of the notifications in the overview.
-- A text without `RazorNotificationText` sets `ComposedNotification.Attachments`.
+- A notification text that does not derive from `RazorNotificationText` sets `ComposedNotification.Attachments`.
 - The transport of the application adds the files to the message, see [Write a transport](overview.md#write-a-transport).
 
 ### Texts of a Razor mail per language
