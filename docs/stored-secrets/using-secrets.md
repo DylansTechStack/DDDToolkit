@@ -103,11 +103,14 @@ Use the value in the call to the other system. Do not return the value from a qu
 
 | Error | When |
 |---|---|
-| `<Module>.<Class>.NotFound`, such as `Inspections.StoredSecret.NotFound` | The scope of the caller, such as the tenant, has no secret with the id. |
+| `<prefix>.<name>.NotFound` of `NotFound<StoredSecret>`, such as `Inspections.StoredSecret.NotFound` | The scope of the caller, such as the tenant, has no secret with the id. |
 | `Secrets.Secret.Revoked` | The secret was revoked. |
 | `Secrets.Secret.Unreadable` | The vault cannot return the value. The log holds the exception. |
 | `Secrets.Secret.Length-Invalid` | The value is empty or longer than `MaxLength`. |
 | `Secrets.Secret.Kind-Unknown` | `AddSecrets` has no kind with the name. |
+
+The prefix of `NotFound<StoredSecret>` is the error prefix of the module of the secret class. The name is the class name without
+`Aggregate`. `[ErrorName]` on the class changes both.
 
 ## Revoke a value
 
