@@ -157,7 +157,7 @@ query($after: String) {
 
 A client that opens for the first time reads its objects from the server, so it does not need the older changes. The field
 `changesCursor` returns the cursor of the newest change of the tenant. The field is in DTS Pro since 0.105.0.
- The field is in DTS Pro since 0.105.0.
+
 ```graphql
 query {
   overviewOfMine {
