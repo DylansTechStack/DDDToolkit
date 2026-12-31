@@ -907,7 +907,10 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 - A class `Client` that keeps the address in another property or in a customizable field overrides `RegisterAddress` (the default is
   `BillingAddress`) and `StoreRegisterAddress(address)`. Call `RegisterAddressChanged(before, after)` when a person changes the
   address.
-- `DeactivateAsync` sets `IsActive` of a client to `false`. Only a merge deletes a client.
+- `DeactivateAsync` sets `IsActive` of a client to `false`.
+- `DeleteAsync(client, ct, configure)` sets `IsActive` to `false` and `IsDeleted` to `true`. `RestoreAsync` undoes the delete. `EraseAsync` removes the
+  client with its contacts, locations and notes. `DeleteContactAsync`, `RestoreContactAsync` and `EraseContactAsync` do the same for a contact. Write an
+  `IClientErasePart<ClientId>` for a table of the same context that holds a client id.
 - A tenant can keep a list of types, such as Customer and Supplier. `IClientTypeService.CreateAsync(name, ct)` adds one, and
   `IClientService.ChangeTypesAsync(client, keys, ct)` replaces the types of a client. A client stores the keys.
   `outbox.AddClientTypeDomainEvents()` registers the events.
@@ -1075,6 +1078,46 @@ outbox.AddErasureReceiptEvents();
   the policies of `ErasureReceipts`. The application writes the `[RowAccess]` rules of its requests.
 - Write no name in the legal basis or the rejection, because the request stays. Full pages: `erasure/overview` and
   `erasure/using-erasure`.
+
+## Recycle bin
+
+An application in which a person deletes a record and can restore it for a number of days uses Recycle bin of DTS Pro
+(`DylansTechStack.Pro.RecycleBin`, Pro 0.107.0). One module keeps the list. After the purge date every module counts and then erases its data of the record.
+
+```csharp
+[RecycledRecordAggregate<RecycledRecordId>] public sealed partial class RecycledRecord;
+[PurgeStep<PurgeStepId>] public sealed partial class PurgeStep;
+
+// The module with the list
+services.AddRecycleBin(options => options.AddKind("project", "projects", "inspections"));   // kind, owner, other modules
+services.AddRecycleBinEntityFramework<ProjectsContext>();               // IRecycleBinService
+modelBuilder.AddRecycleBin();
+outbox.AddRecycleBinDomainEvents();
+
+// Each module with data of the record, the owner included
+services.AddPurgeParticipant<InspectionsContext, InspectionPurgeSource>();
+modelBuilder.AddPurgeReceipts();
+outbox.AddPurgeReceiptEvents();
+```
+
+- The command of the application deletes and restores the record itself. Handlers of its integration events call `AddAsync(DeletedRecord)` and
+  `RestoreAsync(kind, record)`. `IRecycleBinService` checks no permission.
+- `AddRecycleBin` comes before `AddRecycleBinEntityFramework`. With Tenancy, `RecycledRecord` has a property with `[OfTenant]`, and an
+  `IRecycleBinScope<RecycledRecord>` of the application sets the property.
+- The application maps `PurgeRequested`, `PurgeReleased` and `PurgeApproved` in the module with the list, and `PurgeCounted` and `PurgeErased` in every
+  module. Write one handler class per event, because each consumer name has one handler.
+- The handlers of a module call `CountAsync`, `ReleaseAsync` and `EraseAsync` of `PurgeParticipant<TContext, TSource>`. The owner erases only when
+  `IsForOwner` is `true`, and the other modules only when it is `false`.
+- `IPurgeSource.CountAsync` returns a `PurgeCount` with `Uses`, `Blockers` and `WaitsFor`. `IPurgeSource.EraseAsync` removes the rows and saves nothing.
+- The purge keeps a record with work, unless `DeletedRecord.WithWork` is `true` and no module counts more than `ConfirmedUses`.
+- A command that adds data to a record, or restores the record, calls `context.IsHeldForPurgeAsync(kind, record, ct)` as system work in the tenant, and
+  refuses when the result is `true`.
+- `PurgeReleased.IsKept` goes to `ReleaseAsync(..., isKept, ct)`. `context.ListKeptRecordsAsync(kind, ct)` returns the records that the recycle bin keeps.
+  A module reports a kept record as an entry of `Blockers`.
+- A worker calls `ListDueTenantsAsync` in `BeginSystemBypassingRowAccess()`, and per tenant `FailOverdueCountsAsync` and `StartDueAsync`. The
+  application writes the `[RowAccess]` rule for `RowAccessRoles.System` on `RecycledRecord`.
+- The project that exports the Supabase migrations references `DylansTechStack.Pro.RecycleBin.EntityFramework`, so the generator writes the
+  policies of `PurgeReceipts`. Full pages: `recycle-bin/overview` and `recycle-bin/using-recycle-bin`.
 
 ## History of records
 
@@ -1381,6 +1424,7 @@ this skill:
 | The people who run the application, with roles in code or in a table (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
 | Operators who read what a seat reads, with its consent (DTS Pro Support access) | `support-access/overview`, `support-access/using-support-access` |
 | Requests to erase the personal data of a person (DTS Pro Erasure) | `erasure/overview`, `erasure/using-erasure` |
+| Deleted records with a purge date and a purge over the modules (DTS Pro Recycle bin) | `recycle-bin/overview`, `recycle-bin/using-recycle-bin` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | One list with the open work of a person (DTS Pro Worklist) | `worklist/overview`, `worklist/publishing-work`, `worklist/storing-and-reading` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |

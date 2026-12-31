@@ -224,6 +224,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Recycle bin',
+          collapsed: false,
+          link: { type: 'doc', id: 'recycle-bin/overview' },
+          items: [
+            { type: 'doc', id: 'recycle-bin/overview', label: 'Overview' },
+            { type: 'doc', id: 'recycle-bin/using-recycle-bin', label: 'Deleting, restoring and purging' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Audit',
           collapsed: false,
           link: { type: 'doc', id: 'audit/overview' },
