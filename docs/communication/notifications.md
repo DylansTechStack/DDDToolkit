@@ -619,6 +619,8 @@ The delivery worker is a hosted service. Every `PollInterval` (10 seconds by def
 (50) due deliveries and due overviews, and sends each in a scope of its own.
 
 - A claim saves the delivery with its version, so two hosts never send the same attempt.
+- A host that stops claims no more deliveries. The attempt that already runs gets 10 seconds to send its message and to save the
+  result. A delivery whose attempt did not finish is due again after `ClaimFor` (5 minutes by default).
 - The worker asks the [outbound check](../outbound/overview.md) for every message. A sandbox captures the message.
 - A notification that left the list before its delivery went out cancels the delivery.
 - The error that a delivery keeps never holds the address of the recipient.
