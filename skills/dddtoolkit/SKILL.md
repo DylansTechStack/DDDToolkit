@@ -672,11 +672,13 @@ a trigger or a subscription per type by hand.
   `AddDefaultNodeIdSerializer()`. With Tenancy, register `AddRealtimeTenancy<TenantId, SeatId>()`.
 - The module that owns the tenant type marks the type `[EntityKey("id")]`.
 - A change holds `kind` and `id`. The client reads the object with `node(id:)`. Do not add the data of the object to a change.
+- A client that opens for the first time reads `tenant { changesCursor }` (Pro 0.105.0), waits for the response and then reads its objects. The client
+  calls `changes(after:)` with that cursor and does not read the older changes.
 - A client that was offline reads `tenant { changes(after, first) }` and keeps `pageInfo.endCursor`.
 - `AddRealtime<TContext>()` registers a background service that deletes the rows of the table `Changes` older than
   `keepChangesFor` (default 7 days), every `cleanupInterval` (default 1 hour). `Timeout.InfiniteTimeSpan` registers no service.
-  Do not write a clean-up job by hand. A cursor to a deleted row gets the refusal `Realtime.Cursor.Expired`. The client then reads its lists
-  again and calls `changes` without `after`.
+  Do not write a clean-up job by hand. A cursor to a deleted row gets the refusal `Realtime.Cursor.Expired`. The client then reads
+  `changesCursor` again, reads its lists again and calls `changes(after:)` with that cursor.
 - An `ExecuteUpdate`, an `ExecuteDelete` or SQL by hand writes no change. A save of another class, such as a shift of the
   project, writes no change of the project. Call `IRealtimePublisher<TContext>.Enqueue<Project>(id, tenantId)` before the
   `SaveChanges` of the handler.
