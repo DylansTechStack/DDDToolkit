@@ -530,6 +530,10 @@ public sealed partial class ShopSeat
   `pushManager.subscribe` with the public key, and your handler calls `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth, ct)` each time
   the app opens. The service worker reads JSON with `title`, `publicTitle`, `text`, `notificationId`, `tenant` and `language`. The transport
   refuses an endpoint inside a private network. Register the browser as system work, as for a phone. See `docs/communication/browser-push.md`.
+- **Take back a notification that went to the wrong person with `WithdrawAsync(recipient, notification, reasonKey, ct)` of
+  `INotificationService`.** The method supersedes the notification of that recipient and cancels its deliveries that have not gone out.
+  `Notification.ActorId` has the `Actor` of `PublishAsync`, or `null`. The layout of a mail reads the id for a link from
+  `NotificationToText.NotificationId`. Protect the id before you put the id in a link.
 - **Build the page of the unsubscribe link with two calls of `INotificationService`.** `UnsubscribeLinkAsync(token, ct)` returns an
   `UnsubscribeLink` with `TypeKey`, `Delivery`, `Digest`, `ChangesPreferences` and `AlreadyOff`, and changes nothing. The
   button calls `UnsubscribeAsync(token, everyType, ct)`. For a mail to a recipient, `UnsubscribeAsync` writes a

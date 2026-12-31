@@ -14,6 +14,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - `docs/document-conversion/overview.md` and the agent skill describe `IDocumentConverter.MergePdfsAsync` of DTS Pro, which merges PDFs into
   one PDF.
+- The page `docs/communication/notifications.md` and the agent skill describe `WithdrawAsync`, `Notification.ActorId` and
+  `NotificationToText.NotificationId` of DTS Pro. A recipient can say that a notification was meant for someone else.
+
+### Changed
+
+- The diagram in `docs/communication/overview.md` shows that `OutgoingMail` and `RoutedMail` have the files of a mail.
 
 ## [0.105.0] - 2026-12-31
 
