@@ -136,7 +136,7 @@ Implement `ISecretVault` and register the class in place of `AddSecretsDataProte
 
 - `WriteAsync` gets the kind, the id and the generation of the secret with the value. The text that `WriteAsync` returns goes into the column
   `Reference`, for example the name of the value in the vault.
-- `ReadAsync` gets that text back. It throws `SecretUnreadableException` when the vault has no such value.
+- `ReadAsync` gets that text back. `ReadAsync` throws `SecretUnreadableException` when the vault has no value for the text.
 - `DeleteAsync` deletes the value of one generation.
 
 A vault outside the database takes no part in the transaction. A rollback after `StoreAsync` leaves a value in the vault without
