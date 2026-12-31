@@ -11,6 +11,9 @@ namespace DTS.DDD.AspNetCore.Bff;
 /// <summary>The handlers of the endpoints that <c>MapBff()</c> maps.</summary>
 internal static partial class BffEndpoints
 {
+    /// <summary>The query parameter of the return path that holds a code of <see cref="BffSignInErrors"/>.</summary>
+    private const string ErrorQuery = "sign_in_error";
+
     /// <summary>
     /// <c>GET {BasePath}/session</c>: whether the request has a session, the user id, the end of the session, and the
     /// claims <c>email</c> and <c>amr</c> of the access token. Never a token.
@@ -71,7 +74,7 @@ internal static partial class BffEndpoints
 
             if (await services.GetRequiredService<BffSessions>().FindAsync(context, context.RequestAborted).ConfigureAwait(false) is not { } session)
             {
-                return Results.Redirect(QueryHelpers.AddQueryString(returnPath, "sign_in_error", BffSignInErrors.NotSignedIn));
+                return Results.Redirect(QueryHelpers.AddQueryString(returnPath, ErrorQuery, BffSignInErrors.NotSignedIn));
             }
 
             pendingAccess = new BffPendingAccess(name, session.UserId);
@@ -115,19 +118,19 @@ internal static partial class BffEndpoints
         if (pending is null || !BffRandom.SameValue(query["state"].ToString(), pending.State))
         {
             LogSignInFailed(logger, BffSignInErrors.InvalidState);
-            return Results.Redirect(QueryHelpers.AddQueryString(returnPath, "sign_in_error", BffSignInErrors.InvalidState));
+            return Results.Redirect(QueryHelpers.AddQueryString(returnPath, ErrorQuery, BffSignInErrors.InvalidState));
         }
 
         if (!string.IsNullOrEmpty(query["error"]) || NullIfEmpty(query["code"]) is not { } code)
         {
             LogSignInFailed(logger, BffSignInErrors.ProviderError);
-            return Results.Redirect(QueryHelpers.AddQueryString(returnPath, "sign_in_error", BffSignInErrors.ProviderError));
+            return Results.Redirect(QueryHelpers.AddQueryString(returnPath, ErrorQuery, BffSignInErrors.ProviderError));
         }
 
         var error = pending.Access is { } access
             ? await services.GetRequiredService<BffConnectionTokenKeeper>().KeepAsync(context, code, pending, access, context.RequestAborted).ConfigureAwait(false)
             : await StartSessionAsync(context, services, code, pending, logger).ConfigureAwait(false);
-        return Results.Redirect(error is null ? returnPath : QueryHelpers.AddQueryString(returnPath, "sign_in_error", error));
+        return Results.Redirect(error is null ? returnPath : QueryHelpers.AddQueryString(returnPath, ErrorQuery, error));
     }
 
     private static async Task<string?> StartSessionAsync(HttpContext context, IServiceProvider services, string code, BffPendingSignIn pending, ILogger logger)

@@ -21,6 +21,8 @@ namespace DTS.DDD.Auth.Supabase.AspNetCore;
 /// </summary>
 internal sealed class SupabaseBffTokenProvider(SupabaseAuthClient auth, SupabaseBffSettings settings, TimeProvider time) : IBffTokenProvider
 {
+    private const string ExchangingACode = "exchanging a code";
+
     /// <summary>
     /// Auth keeps the <c>state</c> parameter for its own flow with the upstream provider. The BFF therefore puts
     /// its state into the query of <c>redirect_to</c>. Auth keeps that query and adds <c>code</c> to it, so the
@@ -72,13 +74,13 @@ internal sealed class SupabaseBffTokenProvider(SupabaseAuthClient auth, Supabase
     }
 
     public async Task<BffTokens> ExchangeCodeAsync(string code, string codeVerifier, Uri redirectUri, CancellationToken cancellationToken)
-        => TokensOf(await SendCodeAsync(code, codeVerifier, cancellationToken).ConfigureAwait(false), "exchanging a code");
+        => TokensOf(await SendCodeAsync(code, codeVerifier, cancellationToken).ConfigureAwait(false), ExchangingACode);
 
     /// <summary>Auth returns the token of the upstream provider as <c>provider_token</c>, once, in the answer to the code.</summary>
     public async Task<BffConnectionTokens> ExchangeConnectionCodeAsync(string code, string codeVerifier, Uri redirectUri, CancellationToken cancellationToken)
     {
         var answer = await SendCodeAsync(code, codeVerifier, cancellationToken).ConfigureAwait(false);
-        return new BffConnectionTokens(TokensOf(answer, "exchanging a code"), answer.ProviderToken());
+        return new BffConnectionTokens(TokensOf(answer, ExchangingACode), answer.ProviderToken());
     }
 
     private Task<AuthAnswer> SendCodeAsync(string code, string codeVerifier, CancellationToken cancellationToken)

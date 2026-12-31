@@ -18,6 +18,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   for `BffOptions.ConnectionTokenLifetime`, 5 minutes by default.
 - `IBffTokenProvider.ExchangeConnectionCodeAsync` returns `provider_token` of Supabase Auth. An implementation without upstream
   providers does not need the method.
+- The webshop sample on Supabase copies the profile photo of a Microsoft account with `POST /bff/microsoft-photo`.
 - `BffAuthorization` has the property `Scopes`. `BffSignInErrors` has the codes `not_signed_in` and `other_account`.
 
 ## [0.101.0] - 2026-12-31

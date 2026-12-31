@@ -74,6 +74,10 @@ if (signedIn)
     // password. A request whose cookie names no session gets 401, and the answer expires the cookie.
     builder.Services.AddSupabaseBff(project, bff => bff.PublishableKey = builder.Configuration["Supabase:PublishableKey"]);
 
+    // A customer can copy the profile photo of a Microsoft account. Microsoft asks for the scope User.Read only then.
+    builder.Services.AddBff(bff =>
+        bff.ConnectionAccess[MicrosoftPhoto.Access] = new BffConnectionAccess("azure", "openid profile email User.Read"));
+
     // Every module's context is wired with UseDDDToolkit, which brings this to each context on Postgres: nothing
     // else to write for the modules' queries to run as their caller. The roles are the defaults but one, which the
     // project file says and the build records here: system=none, so the work outside a request runs as the role
@@ -134,7 +138,7 @@ if (signedIn)
 {
     app.UseBff();
     app.UseAuthentication();
-    app.MapSupabaseBff();
+    app.MapSupabaseBff().MapPost("/microsoft-photo", MicrosoftPhoto.ReadAsync);
 }
 
 // Each module brings its own endpoints, so a host that runs a different selection of modules serves

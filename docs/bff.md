@@ -243,7 +243,7 @@ access token. See [Rate limits on the sign-in endpoints](#rate-limits-on-the-sig
 
 ### Access to an upstream provider
 
-An application sometimes needs one call to the API of an upstream provider for a signed-in person. For example, Ada copies her
+`BffOptions.ConnectionAccess` lets a signed-in person give a scope at an upstream provider for one call. For example, Ada copies her
 profile photo from Microsoft 365. Microsoft gives the photo only to a token with the scope `User.Read`. The normal sign-in does
 not ask for this scope. The host registers the scopes under a name, and maps an endpoint that takes the token:
 
@@ -251,10 +251,39 @@ not ask for this scope. The host registers the scopes under a name, and maps an 
 builder.Services.AddBff(bff =>
     bff.ConnectionAccess["microsoft-photo"] = new BffConnectionAccess("azure", "openid profile email User.Read"));
 
-app.MapSupabaseBff().MapPost("/microsoft-photo", async (HttpContext context, IBffConnectionTokens tokens, PhotoClient photos) =>
-    await tokens.TakeAsync(context, "microsoft-photo", context.RequestAborted) is { } token
-        ? Results.Bytes(await photos.ReadAsync(token, context.RequestAborted), "image/jpeg")
-        : Results.Unauthorized());
+app.MapSupabaseBff().MapPost("/microsoft-photo", async (HttpContext context, IBffConnectionTokens tokens, IHttpClientFactory clients) =>
+{
+    if (await tokens.TakeAsync(context, "microsoft-photo", context.RequestAborted) is not { } token)
+    {
+        return Results.StatusCode(403);
+    }
+
+    using var request = new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me/photo/$value");
+    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    using var response = await clients.CreateClient().SendAsync(request, context.RequestAborted);
+    return response.IsSuccessStatusCode
+        ? Results.Bytes(await response.Content.ReadAsByteArrayAsync(context.RequestAborted), "image/jpeg")
+        : Results.NotFound();
+});
+```
+
+The diagram shows the way of the token of Microsoft (purple: the steps of the BFF; green: the endpoint of the host with the token;
+red: a refusal, and the browser keeps its session).
+
+```mermaid
+flowchart LR
+    start["<b>/bff/sign-in?access=</b><br/><small>needs a session</small>"]:::strong
+    microsoft["<b>Microsoft</b><br/><small>Ada gives User.Read</small>"]:::muted
+    callback["<b>/bff/callback</b><br/><small>same person?</small>"]:::strong
+    cookie["<b>Encrypted cookie</b><br/><small>5 minutes</small>"]:::strong
+    take["<b>TakeAsync</b><br/><small>once</small>"]:::good
+    refused["<b>?sign_in_error=</b><br/><small>other_account</small>"]:::bad
+    start --> microsoft --> callback --> cookie --> take
+    callback -->|other person| refused
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
 ```
 
 1. The web app opens `/bff/sign-in?access=microsoft-photo&return=/profile`. The browser sends the name and no scopes. A name that
@@ -264,7 +293,10 @@ app.MapSupabaseBff().MapPost("/microsoft-photo", async (HttpContext context, IBf
 3. The BFF keeps the token in the encrypted cookie `{CookieName}-connection` for `ConnectionTokenLifetime`. The cookie is
    `HttpOnly` and `SameSite=Strict`, and the browser sends it only below `/bff`. Map the endpoint on the group that
    `MapSupabaseBff()` returns.
-4. `IBffConnectionTokens.TakeAsync` returns the token and expires the cookie. It returns `null` for another person or another name.
+4. `IBffConnectionTokens.TakeAsync` returns the token and expires the cookie. `TakeAsync` returns `null` for another
+   person or another name.
+
+`MicrosoftPhoto.cs` of the webshop sample `Examples.Webshop.Host` has this endpoint.
 
 The callback adds these codes to `?sign_in_error=` besides the codes of a sign-in:
 

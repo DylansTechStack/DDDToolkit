@@ -16,13 +16,12 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
 {
     private const string SessionPurpose = "DTS.DDD.AspNetCore.Bff.Session.v1";
     private const string SignInPurpose = "DTS.DDD.AspNetCore.Bff.SignIn.v1";
-    private const string ConnectionPurpose = "DTS.DDD.AspNetCore.Bff.Connection.v1";
 
     private readonly BffOptions _options = options.Value;
     private readonly BffHostCookie _cookie = new(options.Value.CookieName, options.Value.CookieDomain);
     private readonly IDataProtector _session = protection.CreateProtector(SessionPurpose);
     private readonly ITimeLimitedDataProtector _signIn = protection.CreateProtector(SignInPurpose).ToTimeLimitedDataProtector();
-    private readonly ITimeLimitedDataProtector _connection = protection.CreateProtector(ConnectionPurpose).ToTimeLimitedDataProtector();
+    private readonly ITimeLimitedDataProtector _connection = protection.CreateProtector("DTS.DDD.AspNetCore.Bff.Connection.v1").ToTimeLimitedDataProtector();
     private readonly ChunkingCookieManager _chunks = new() { ThrowForPartialCookies = false };
 
     /// <summary>Whether the request carries the session cookie.</summary>

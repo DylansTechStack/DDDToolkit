@@ -120,7 +120,7 @@ internal sealed partial class BffConnectionTokenKeeper(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A connection access failed: the code exchange at the identity provider threw {ExceptionType}.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The code exchange of a connection access at the identity provider threw {ExceptionType}.")]
     private static partial void LogExchangeFailed(ILogger logger, string exceptionType);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The revoke of the extra session of a connection access failed with {ExceptionType}.")]

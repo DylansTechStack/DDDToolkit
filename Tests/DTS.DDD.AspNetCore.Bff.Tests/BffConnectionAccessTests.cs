@@ -5,7 +5,7 @@ using Microsoft.Net.Http.Headers;
 
 namespace DTS.DDD.AspNetCore.Bff.Tests;
 
-/// <summary><c>GET /sign-in?access=</c>: a signed-in person gives access to an upstream provider and keeps the session.</summary>
+/// <summary>Tests of <c>GET /sign-in?access=</c>. A signed-in person gives access to an upstream provider and keeps the session.</summary>
 public sealed class BffConnectionAccessTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
