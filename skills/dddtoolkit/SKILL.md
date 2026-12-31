@@ -582,6 +582,7 @@ An application with a table of its files uses Storage of DTS Pro (`DylansTechSta
 `[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
 `CompleteUploadAsync` for an upload (`CompleteUploadAsync(id, kind, target)` in the command that owns the slot), slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
 `StorageService.StoreAsync(kind, target, name, contentType, content, ...)` stores a file that the server made, such as a PDF of a job. Do not send those bytes to an upload URL.
+`StorageService.MoveAsync(id, kind, target)` (Pro 0.105.0) gives a stored file another kind and target, such as a file of a request that becomes a report. The object keeps its path.
 With `AddStorageTenancy`, `StorageSweep` runs once in each active or suspended tenant, as system work in that tenant. The sweep skips an archived tenant. Write no `[RowAccess]` rule for the sweep.
 The package `DylansTechStack.Pro.Storage.DataLoaders` has three DataLoaders, registered with `services.AddStorageDataLoaders()`.
 A handler takes the generic interface with the stored file class of its module: `IStoredFileByIdDataLoader<InspectionFile, InspectionFileId>`,
@@ -604,7 +605,7 @@ write a job table or a polling `BackgroundService` by hand.
   register it with `services.AddJobs<Job>(options => options.AddKind<CountInspections>("count-inspections"))` and
   `services.AddJobsEntityFramework<TContext>()`.
   The second argument of `AddKind` sets the options of the kind: `MaxAttempts`, `ClaimFor` and `MaxAtATime`.
-  `MaxAtATime` (Pro 0.104.0) sets how many jobs of the kind one host runs at the same time, so slow jobs of one kind leave room for
+  `MaxAtATime` (Pro 0.105.0) sets how many jobs of the kind one host runs at the same time, so slow jobs of one kind leave room for
   jobs of other kinds.
 - `JobQueue.EnqueueAsync(new CountInspections(projectId), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
   kind waits per key. `startAt:` makes the job start later, and a second request with the key moves the start.
