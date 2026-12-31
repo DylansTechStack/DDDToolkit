@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The page `docs/communication/notifications.md` and the agent skill describe `WithdrawAsync`, `NotificationAggregate.ActorId` and
+  `NotificationToText.NotificationId` of DTS Pro. A recipient can say that a notification was meant for someone else.
+
 ### Changed
 
 - The diagram in `docs/communication/overview.md` shows that `OutgoingMail` and `RoutedMail` have the files of a mail.
@@ -22,8 +27,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   this cursor and does not read the older changes.
 - The pages `docs/communication/overview.md` and `docs/communication/notifications.md` and the agent skill describe the files of a mail in
   DTS Pro: `MailAttachment`, `OutgoingMail.Attachments` and `RazorNotificationText.Attachments`.
-- The page `docs/communication/notifications.md` and the agent skill describe `WithdrawAsync`, `NotificationAggregate.ActorId` and
-  `NotificationToText.NotificationId` of DTS Pro. A recipient can say that a notification was meant for someone else.
 
 ## [0.104.0] - 2026-12-31
 
