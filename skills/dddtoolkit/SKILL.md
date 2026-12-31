@@ -646,6 +646,16 @@ A value that the application reads back, such as the API key of a connection of 
 
 Full pages: `stored-secrets/overview` and `stored-secrets/using-secrets`.
 
+## Requests to an address that a user typed
+
+- A request to an address that a user typed, such as the base URL of a connection, uses the handler of
+  `PrivateNetworkGuard.CreateHandler()` (`DylansTechStack.Pro.Outbound`, since 0.104.0). The handler refuses an address inside a private
+  network with a `PrivateNetworkException` inside the `HttpRequestException`, and follows no redirect.
+- Call `IOutboundPolicy.DecideAsync` before the request, as for every message that leaves the product.
+- Check that the scheme is `https`. The handler does not refuse `http`.
+
+Full page: `outbound/overview`.
+
 ## Live screens
 
 A screen that shows changes while it is open uses Realtime of DTS Pro (`DylansTechStack.Pro.Realtime`). Do not write a change table,

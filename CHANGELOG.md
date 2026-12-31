@@ -14,6 +14,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The pages `docs/stored-secrets/` and the agent skill describe the package Secrets of DTS Pro. The package stores an encrypted value
   that the application reads back, such as the API key of a tenant.
+- `docs/outbound/overview.md` and the agent skill describe `PrivateNetworkGuard` of DTS Pro, which refuses a request to a private network.
 
 ## [0.103.0] - 2026-12-31
 
