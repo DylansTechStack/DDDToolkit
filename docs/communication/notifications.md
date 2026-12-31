@@ -477,7 +477,7 @@ Your application implements these interfaces:
 | `INotificationDigestText` | Renders an overview mail around the lines of its notifications. | For overview mails |
 | `INotificationComposer<TNotification>` | Renders every type in one place. It replaces the default `NotificationTexts`. | No |
 | `IMailTransport` | Sends a mail. | For mail |
-| `IPushTransport` | Sends a push message to a browser with Web Push and VAPID keys. `AddExpoPush` sends to [phones](phone-push.md). | For push to browsers |
+| `IPushTransport` | Sends a push message to a browser. `AddWebPush` registers the transport for [browsers](browser-push.md), and `AddExpoPush` sends to [phones](phone-push.md). | For push to browsers |
 | `INotificationTransport` | Sends on a channel of your own, such as Slack. | For that channel |
 | `INotificationGate<TRecipientId>` | Refuses a type for a recipient, such as a module the tenant did not buy. | No |
 | `ICommunicationFields<...>` | Fills your own fields, such as `TenantId`, on new rows. | No |
@@ -586,7 +586,8 @@ await notifications.PublishAsync(
 
 `ListAsync(recipient, page)` returns a page of the listed notifications, newest first. `CountUnreadAsync` returns the
 number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync` and `DismissAsync` change them. Each method takes the
-recipient and finds only the recipient's own notifications.
+recipient and finds only the recipient's own notifications. `ReadAt` holds the last time that `MarkReadAsync` marked the
+notification as read.
 
 `new NotificationPage(WithRetracted: true)` also returns the notifications that `RetractAsync` superseded. The list can then
 show Tove that Leo approved the invitation, with the reason in `SupersededReasonKey` and the person in `SupersededBy`. The
@@ -618,6 +619,8 @@ The delivery worker is a hosted service. Every `PollInterval` (10 seconds by def
 (50) due deliveries and due overviews, and sends each in a scope of its own.
 
 - A claim saves the delivery with its version, so two hosts never send the same attempt.
+- A host that stops claims no more deliveries. The attempt that already runs gets 10 seconds to send its message and to save the
+  result. A delivery whose attempt did not finish is due again after `ClaimFor` (5 minutes by default).
 - The worker asks the [outbound check](../outbound/overview.md) for every message. A sandbox captures the message.
 - A notification that left the list before its delivery went out cancels the delivery.
 - The error that a delivery keeps never holds the address of the recipient.
@@ -665,12 +668,72 @@ on with `SetOwnWeekAsync` and places `reports.ready` on Monday and Wednesday mor
 - `SetDaypartTimesAsync` changes the three times. The morning comes before midday, and midday before the end of the day.
 - Switching Own week off keeps the places. The waiting mail moves to the daily or weekly overview.
 
-## Unsubscribe and push
+## Unsubscribe
 
-- The worker makes an unsubscribe token for each mail of a type that the person may switch off, and passes it to the
-  composer as `UnsubscribeToken`. Your page calls `UnsubscribeAsync(token, everyType)`. The token table stores only a
-  SHA-256 hash of the token.
+The worker makes an unsubscribe token for each mail of a type that the person may switch off, and passes the token to the
+composer as `UnsubscribeToken`. The table `UnsubscribeTokens` stores only a SHA-256 hash of the token. The footer of the mail
+links to a page of your application, such as `https://harbor.example/unsubscribe/<token>`.
+
+The diagram shows what `UnsubscribeAsync(token, everyType: false)` writes. Purple is the call, green is what the call stores,
+and grey is the link that changes nothing.
+
+```mermaid
+flowchart LR
+    call["<b>UnsubscribeAsync</b><br/><small>token of the mail</small>"]:::strong
+    call -->|mail to Ada| type["<b>Preferences of Ada</b><br/><small>the type is off on every channel</small>"]:::good
+    call -->|overview mail to Ada| digest["<b>Preferences of Ada</b><br/><small>the mail of each type in it is off</small>"]:::good
+    call -->|mail to an address| optout["<b>MailOptOut</b><br/><small>the address gets no mail of the type</small>"]:::good
+    call -->|deleted overview| none["<b>No change</b>"]:::muted
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+The page behind the link reads the link first and changes the preferences when the person presses the button. A mail scanner
+that opens every link then switches nothing off:
+
+```csharp
+app.MapGet("/unsubscribe/{token}", async (string token, INotificationService notifications, CancellationToken ct) =>
+{
+    var link = await notifications.UnsubscribeLinkAsync(token, ct);
+    return link.IsSuccess
+        ? Results.Ok(new { link.Value.TypeKey, link.Value.ChangesPreferences, link.Value.AlreadyOff })
+        : Results.NotFound();
+}).AllowAnonymous();
+
+app.MapPost("/unsubscribe/{token}", async (string token, bool everyType, INotificationService notifications, CancellationToken ct) =>
+    (await notifications.UnsubscribeAsync(token, everyType, ct)).IsSuccess
+        ? Results.NoContent()
+        : Results.NotFound()).AllowAnonymous();
+```
+
+`UnsubscribeLinkAsync` returns an `UnsubscribeLink` and changes nothing. The properties are:
+
+- `TypeKey` is the type of the mail, such as `reports.ready`. It is `null` for an overview mail.
+- `Delivery` is the delivery that sent the mail. Your page can read a column of your class from it, such as the tenant.
+- `Digest` is the overview mail, for the link of an overview mail.
+- `ChangesPreferences` is `true` when `UnsubscribeAsync` writes preferences of a person.
+- `AlreadyOff` is `true` when `UnsubscribeAsync(token, everyType: false)` would change nothing.
+
+`UnsubscribeAsync` does the following per kind of mail:
+
+- For a mail to Ada, `UnsubscribeAsync` writes a preference of Ada for each channel of the type, with the choice
+  `DeliveryChoice.Off`. The settings of Ada show the choice.
+- For an overview mail, `UnsubscribeAsync` switches off the mail of each type in the overview. The other channels stay on.
+- For a mail to `ToAddress`, such as an invitation, `UnsubscribeAsync` stores a `MailOptOut` for the address. The same
+  happens for a delivery that was deleted.
+- With `everyType: true`, `UnsubscribeAsync` switches off every type that Ada may switch off, on every channel.
+  The link of an overview mail then also switches off every type on every channel. For a mail to `ToAddress`,
+  `UnsubscribeAsync` stores an opt-out for every type.
+
+A token has no tenant, so `UnsubscribeLinkAsync` and `UnsubscribeAsync` read the rows of every tenant to find the delivery. An
+application with row level security calls both methods in `BeginSystemBypassingRowAccess()`. The methods change the settings in the scope of
+`IDeliveryWorkScope.BeginFor` or `BeginForDigest`.
+
+## Push registration
+
 - `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth)` registers a browser each time the app opens. A
   subscription is live for 21 days after its last registration. A push service that answers 404 or 410 deletes it.
+  [Push messages to browsers](browser-push.md) covers the package that sends to browsers.
 - `RegisterExpoPushTokenAsync(owner, token, installId)` registers an app on a phone. [Push messages to phones](phone-push.md)
   covers the package that sends to phones.

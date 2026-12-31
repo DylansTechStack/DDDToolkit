@@ -14,6 +14,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The Extensibility pages and the agent skill describe the places of a record type in DTS Pro: `AllowPlaceAsync`, `DisallowPlaceAsync` and
   `FieldSchema.AllowsPlace`. A tenant sets which type of record can stand below which other type.
+- The page `docs/communication/browser-push.md` and the agent skill describe `AddWebPush` of DTS Pro 0.100.0.
+
+## [0.100.0] - 2026-12-31
+
+DTS Pro 0.100.0 comes out after this release. The core has no change of its code since 0.94.1.
+
+### Changed
+
+- The page `docs/communication/notifications.md` and the agent skill describe `UnsubscribeLinkAsync` of DTS Pro and the preferences that
+  `UnsubscribeAsync` switches off. The page also describes `ReadAt` of a notification that is read again.
+- The page `docs/communication/notifications.md` says what the delivery worker does when the host stops during a send.
 
 ## [0.99.0] - 2026-12-31
 
