@@ -508,9 +508,10 @@ await notifications.PublishAsync(
 - `RetractAsync(subject, typeKeys, reasonKey, keep, by)` supersedes the notifications about a subject when the work is
   done, such as an approval that Leo already gave. Their deliveries that have not gone out are cancelled.
 - `RetractKindAsync(subjectKind, typeKeys, reasonKey, keep, by)` supersedes the notifications about every subject of one kind. Use the
-  method when your handler does not know the ids of the subjects. For example, each unit gets a notification about a safety notice with the
-  subject `new NotificationSubject($"safety-notice:{notice.Id.Value}", unit.Value)`. Ada withdraws the notice, and one call with the kind
-  retracts the notifications of North, North Coast and South Bay.
+  method when your handler does not know the ids of the subjects. For example, a handler publishes a notification about a safety notice to
+  the members of each unit, with the subject `new NotificationSubject($"safety-notice:{notice.Id.Value}", unit.Value)`. Ada withdraws the
+  notice. One call to `RetractKindAsync` with the kind `$"safety-notice:{notice.Id.Value}"` retracts the notifications about North, North
+  Coast and South Bay.
 - `DueAt` holds the deadline of the work, for example the last day of an inspection. The list of the recipient can then show that
   the work is late. The property is `null` for a notification without a deadline.
 - `ChangeDueAtAsync(subject, typeKeys, dueAt)` changes the deadline of the listed notifications about a subject. The recipients
