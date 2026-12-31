@@ -10,6 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.107.0] - 2026-12-31
+
 ### Added
 
 - The pages `docs/recycle-bin/overview.md` and `docs/recycle-bin/using-recycle-bin.md` describe Recycle bin of DTS Pro, a supporting
