@@ -158,7 +158,7 @@ var atTheTop = await recordTypes.AllowPlaceAsync<WorkOrder>("painting", null, ca
 - A record of a type without places can be at the top or below a record of any type. After the first call of `AllowPlaceAsync`,
   `AllowsPlace` returns `true` only for the places in `RecordType.Places`. After `DisallowPlaceAsync` removes the last place, `AllowsPlace`
   returns `true` for every place again.
-- A type can have its own key as a place, for example a folder below a folder.
+- A type can have its own key as a place. For example, a repair can be directly below another repair.
 - Extensibility stores no link from a record to the record above it. Your command checks the place when a person makes or moves a record:
 
   ```csharp
