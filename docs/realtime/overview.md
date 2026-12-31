@@ -23,6 +23,7 @@ on that query and returns the object or `null`.
 - **Per tenant.** A subscriber gets the changes of the tenant that the caller works in. `changes` refuses another tenant
   with `Realtime.Tenant.Other`. The tenant of a change is the property `TenantId` of the aggregate. An aggregate whose key is
   the id of the tenant, such as the organization, names its key with `[Realtime(Tenant = nameof(Id))]`.
+- **Start.** `changesCursor` returns the cursor of the newest change, for a client that reads its objects for the first time.
 - **Catch-up.** `changes(after, first)` returns the last change of each object after a cursor, oldest first. On Postgres the
   reader returns a change only when every transaction that started earlier has ended, so a client that keeps its cursor
   misses no change.
@@ -43,7 +44,7 @@ Realtime sends no data of the object. A change of an object that the caller may 
 |---|---|
 | `DylansTechStack.Pro.Realtime` | `[Realtime]`, `ChangeKind`, `ChangeCursor`, `IChangesPublisher`, `IRealtimeTenant`, `IRealtimeScope` and the refusals. No database in it. |
 | `DylansTechStack.Pro.Realtime.EntityFramework` | The table `Changes` in a context of your own, the recorder, the reader, the outbox observer, the clean-up, `IRealtimePublisher<TContext>` and the row level security (RLS) of the table. |
-| `DylansTechStack.Pro.Realtime.HotChocolate` | The subscription `nodeChanges` and the field `changes` of the tenant, in a source schema of the Fusion gateway. |
+| `DylansTechStack.Pro.Realtime.HotChocolate` | The subscription `nodeChanges` and the fields `changes` and `changesCursor` of the tenant, in a source schema of the Fusion gateway. |
 | `DylansTechStack.Pro.Realtime.Tenancy` | The tenant of the caller from Tenancy, and the system work in that tenant that reads the table `Changes`. |
 
 ## How the pieces connect
@@ -69,6 +70,9 @@ classDiagram
     class changes {
         <<field of the tenant>>
     }
+    class changesCursor {
+        <<field of the tenant>>
+    }
     class Aggregate
     class Client
     Aggregate --> RealtimeAttribute : marked with
@@ -76,16 +80,18 @@ classDiagram
     ChangesObserver --> IChangesPublisher : calls after the commit
     IChangesPublisher --> nodeChanges : sends to the topic of the tenant
     Changes --> changes : read by
+    Changes --> changesCursor : newest change
     ChangesCleanup --> Changes : deletes old rows
     IRealtimePublisher --> Changes : Enqueue, row in next save
     IRealtimePublisher --> IChangesPublisher : PublishAsync, at once
     nodeChanges --> Client : kind and id
     changes --> Client : kind and id after a cursor
+    changesCursor --> Client : start cursor
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "Changes" strong
-    cssClass "RealtimeAttribute,ChangesObserver,ChangesCleanup,IRealtimePublisher,IChangesPublisher,nodeChanges,changes" good
+    cssClass "RealtimeAttribute,ChangesObserver,ChangesCleanup,IRealtimePublisher,IChangesPublisher,nodeChanges,changes,changesCursor" good
     cssClass "Aggregate,Client" muted
 ```
 
@@ -101,6 +107,8 @@ classDiagram
 - **`nodeChanges`** sends the kind and the node id to each subscriber of the tenant.
 - **`changes`** reads the table `Changes` of every module and merges the rows into one list. Its cursor holds one cursor per
   module.
+- **`changesCursor`** returns the cursor of the newest change in the table `Changes` of every module. A new client gives this
+  cursor to `changes`.
 
 ## The sample
 

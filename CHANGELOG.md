@@ -10,8 +10,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- The diagram in `docs/communication/overview.md` shows that `OutgoingMail` and `RoutedMail` have the files of a mail.
+
+## [0.105.0] - 2026-12-31
+
 ### Added
 
+- `docs/realtime/` and the agent skill describe the field `changesCursor` of DTS Pro. A client that opens for the first time starts at
+  this cursor and does not read the older changes.
 - The pages `docs/communication/overview.md` and `docs/communication/notifications.md` and the agent skill describe the files of a mail in
   DTS Pro: `MailAttachment`, `OutgoingMail.Attachments` and `RazorNotificationText.Attachments`.
 - The page `docs/communication/notifications.md` and the agent skill describe `WithdrawAsync`, `NotificationAggregate.ActorId` and
