@@ -646,8 +646,14 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
 ```
 
+The notification has the property `ActorId`. The property holds the `Actor` that the publisher gave to `PublishAsync`, here the seat of
+Leo, who sent the form. The value is `null` when the publisher gave no `Actor`. In the handler below, `command.Notification` is the id of the
+notification and `current.Seat` is the seat of Rhea.
+
+**Forms/WithdrawFormNotification.cs**
+
 ```csharp
-var withdrawn = await notifications.WithdrawAsync(rheaSeat, notificationId, "not-for-me", cancellationToken);
+var withdrawn = await notifications.WithdrawAsync(current.Seat, command.Notification, "not-for-me", cancellationToken);
 if (withdrawn.IsSuccess && withdrawn.Value.ActorId is { } leo)
 {
     // Tell Leo that the request reached the wrong person.
@@ -656,10 +662,9 @@ if (withdrawn.IsSuccess && withdrawn.Value.ActorId is { } leo)
 
 - The third argument is the reason. `SupersededReasonKey` stores the reason, and `SupersededBy` stores the recipient.
 - `WithdrawAsync` returns `Communication.Notification.NotFound` for a notification of another recipient.
-- A notification that is superseded, dismissed or suppressed already keeps its state.
-- `ActorId` is the `Actor` that the publisher gave to `PublishAsync`, for example the author of a message. The value is `null` when
-  the publisher gave no `Actor`.
-- The layout of a Razor mail reads the id of the notification from `Notification.NotificationId`. Protect the id before you put the id
+- `WithdrawAsync` does not change the state of a notification that is already superseded, dismissed or suppressed. The method still cancels
+  the open deliveries of that notification.
+- The text of a mail reads the id of the notification from `NotificationToText.NotificationId`. Protect the id before you put the id
   in a link, for example with ASP.NET Core Data Protection. Whoever opens the link needs no sign-in.
 
 ## Deliveries about a subject
