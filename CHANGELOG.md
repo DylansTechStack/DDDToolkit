@@ -13,7 +13,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Added
 
 - The Extensibility pages and the agent skill describe the places of a record type in DTS Pro: `AllowPlaceAsync`, `DisallowPlaceAsync` and
-  `FieldSchema.AllowsPlace`. A tenant sets which type of record can stand below which other type.
+  `FieldSchema.AllowsPlace`. A tenant sets the type of the record that can be directly above a
+  record of a type.
 - The page `docs/communication/browser-push.md` and the agent skill describe `AddWebPush` of DTS Pro 0.100.0.
 
 ## [0.100.0] - 2026-12-31

@@ -71,10 +71,10 @@ var added = await recordTypes.AddAsync<WorkOrder>(
 
 | Method | What it does |
 |---|---|
-| `AddAsync` | Adds a type after the last type. The key comes from the label, so "Large repair" gets the key `large_repair`. `Key` of `NewRecordType` gives another key. |
+| `AddAsync` | Adds a type after the last type. The key comes from the label, so "Large repair" gets the key `large_repair`. `Key = FieldKey.Create("repair_l")` of `NewRecordType` gives another key. |
 | `RenameAsync`, `DescribeAsync`, `SetIconAsync` | Change the label, the description or the icon. The key stays the same. |
 | `SetParentAsync` | Puts a type below another type, or at the top. |
-| `AllowPlaceAsync`, `DisallowPlaceAsync` | Add and remove a place where the records of the type can stand in a hierarchy. |
+| `AllowPlaceAsync`, `DisallowPlaceAsync` | Add and remove a place that a record of the type can have in a hierarchy of records. |
 | `MoveAsync` | Moves a type in the list. The subtypes of a type come directly after that type. |
 | `ArchiveAsync`, `RestoreAsync` | Archive a type and restore it. |
 
@@ -83,7 +83,7 @@ var added = await recordTypes.AddAsync<WorkOrder>(
 - A work order keeps an archived type. `ChangeRecordType` refuses an archived type for another work order. The service has no
   method that deletes a type.
 - `Icon` is the name of an icon. The application has the list of icons, and checks the name.
-- A tenant adds at most 100 types to a record kind.
+- A tenant adds at most 500 types to a record kind.
 - `GetSchemaAsync<WorkOrder>` of `IFieldService` returns the types in `FieldSchema.RecordTypes`, with the archived types.
 
 ## Subtypes
@@ -130,48 +130,48 @@ var moved = await recordTypes.SetParentAsync<WorkOrder>("large_repair", "repair"
 
 ## Places in a hierarchy of records
 
-Some records form a hierarchy. For example, Harbor Works registers its installations, and a pump stands below a pumping station. The tenant
-sets the places of a type. A place is the type of the record directly above, or the top of the hierarchy.
+Some records form a hierarchy. For example, a work order of Harbor Works can be a part of another work order. A painting job is then
+directly below a repair. The tenant sets the places of a type. A place is the type of the record directly above, or the top of the hierarchy.
 
-The diagram shows the places of the type "Pump". Purple: the type; green: a place that the tenant allowed; red: a place that is refused.
+The diagram shows the places of the type "Painting". Purple: the type; green: a place that the tenant allowed; red: a place that is refused.
 
 ```mermaid
 flowchart LR
-    pump["<b>Pump</b><br/><small>record type</small>"] --> station["<b>Pumping station</b><br/><small>allowed</small>"]
-    pump --> top["<b>Top</b><br/><small>allowed</small>"]
-    pump --> crane["<b>Crane</b><br/><small>refused</small>"]
+    painting["<b>Painting</b><br/><small>record type</small>"] --> repair["<b>Repair</b><br/><small>allowed</small>"]
+    painting --> top["<b>Top</b><br/><small>allowed</small>"]
+    painting --> transport["<b>Transport</b><br/><small>refused</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
-    class pump strong
-    class station,top good
-    class crane bad
+    class painting strong
+    class repair,top good
+    class transport bad
 ```
 
-**Works.Application/Installations/AllowInstallationTypePlace/AllowInstallationTypePlace.cs, the calls**
+**Works.Application/WorkOrders/AllowWorkOrderTypePlace/AllowWorkOrderTypePlace.cs, the calls**
 
 ```csharp
-var belowStation = await recordTypes.AllowPlaceAsync<Installation>("pump", "pumping_station", cancellationToken);
-var atTheTop = await recordTypes.AllowPlaceAsync<Installation>("pump", null, cancellationToken);
+var belowRepair = await recordTypes.AllowPlaceAsync<WorkOrder>("painting", "repair", cancellationToken);
+var atTheTop = await recordTypes.AllowPlaceAsync<WorkOrder>("painting", null, cancellationToken);
 ```
 
-- A type without places can stand everywhere. After the first call of `AllowPlaceAsync`, a pump can stand only at the places in
-  `RecordType.Places`. After `DisallowPlaceAsync` removes the last place, a pump can stand everywhere again.
-- A type can have itself as a place, for example a folder below a folder.
-- Extensibility does not know which property of a record refers to the record above it. Your command checks the place when a person makes or
-  moves a record:
+- A record of a type without places can be at the top or below a record of any type. After the first call of `AllowPlaceAsync`,
+  `AllowsPlace` returns `true` only for the places in `RecordType.Places`. After `DisallowPlaceAsync` removes the last place, `AllowsPlace`
+  returns `true` for every place again.
+- A type can have its own key as a place, for example a folder below a folder.
+- Extensibility stores no link from a record to the record above it. Your command checks the place when a person makes or moves a record:
 
   ```csharp
-  if (!schema.AllowsPlace(installation.RecordType!, above?.RecordType))
+  if (!schema.AllowsPlace(workOrder.RecordType!, above?.RecordType))
   {
-      return new PlaceNotAllowed(installation.RecordType!);
+      return new PlaceNotAllowed(workOrder.RecordType!);
   }
   ```
 
 - `AllowsPlace` returns `false` when the tenant has no type with one of the keys.
-- A removed place moves no record. The records that stand there stay.
-- `Places` and `Parent` are two different things. `Parent` gives a subtype the fields of the type above it. A subtype without places has the
-  places of the type above it. A place below "Pumping station" is also a place below the subtypes of "Pumping station".
+- `DisallowPlaceAsync` moves no record. A painting job that is below a repair stays there.
+- `Parent` gives a subtype the fields of the type above it. A subtype without places has the places of the type above it.
+- A place below "Repair" is also a place below the subtypes of "Repair". For example, a painting job can be below a quay repair.
 
 ## Choosing the types of a field
 
@@ -235,24 +235,29 @@ installation.ChangeFields(schema, inputs, recordType: "pump");
 ## Record types in GraphQL
 
 `AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon`, `parent`, `places` and `isArchived`.
-A place is a `RecordTypePlace` with `above`, the key of the type of the record directly above, or `null` for the top.
+A place is a `RecordTypePlace` with the field `above`. `above` has the key of the type of the record directly above, or `null` for the top.
 `FieldDefinition` has `recordTypes`. The package adds no query and no mutation.
 
 The module Inspections of the [Tenancy sample](../tenancy/the-sample.md) has record types on its inspections:
 
 ```graphql
 query {
-  inspectionRecordTypes { key label(language: "nl") icon parent isArchived }
+  inspectionRecordTypes { key label(language: "nl") icon parent isArchived places { above } }
+  inspectionRecordTypesBelow(above: "crane_inspection") { key }
   inspectionFields { key recordTypes }
 }
 
 mutation {
   inspectionRecordTypeAdd(input: { label: [{ language: "en", text: "Crane inspection" }] }) { recordType { key } }
+  inspectionRecordTypePlaceAllow(input: { key: "repeat_inspection", above: "crane_inspection" }) { recordType { places { above } } }
 }
 ```
 
-- The mutations `inspectionRecordTypeAdd`, `inspectionRecordTypeParentSet`, `inspectionRecordTypeArchive` and `inspectionFieldRecordTypesSet` need the permission
-  `inspections.fields.manage` at the tenant.
+- The mutations `inspectionRecordTypeAdd`, `inspectionRecordTypeParentSet`, `inspectionRecordTypePlaceAllow`, `inspectionRecordTypePlaceDisallow`,
+  `inspectionRecordTypeArchive` and `inspectionFieldRecordTypesSet` need the permission `inspections.fields.manage` at the tenant.
+- `inspectionRecordTypesBelow` returns the types for the picker of a follow-up inspection. The handler of the query filters the types with
+  `AllowsPlace`.
+- `inspectionRecordTypeAdd` takes a `key`. Without a key, the key comes from the label.
 - The mutation `inspectionRecordTypeChange` changes the type of one inspection. The caller needs `inspections.record` on the project of
   the inspection.
 

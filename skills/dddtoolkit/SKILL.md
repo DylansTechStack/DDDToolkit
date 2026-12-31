@@ -804,8 +804,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - A subtype has the fields of the type above it: `new NewRecordType(label) { Parent = "repair" }` or `SetParentAsync("quay_repair", "repair")`.
   There is one level. Check a field with `schema.AppliesTo(field, recordType)`, because `field.AppliesTo` does not know the type above.
   `schema.SubtypesOf("repair")` gives the keys for a filter on every repair.
-- A type can have places in a hierarchy of records, such as a pump below a station: `AllowPlaceAsync("pump", "station")`, with `null` for the
-  top. A type without places can stand everywhere. Check the place in the command that makes or moves a record with
+- A type can have places in a hierarchy of records, such as a painting job below a repair: `AllowPlaceAsync("painting", "repair")`, with `null`
+  for the top. A record of a type without places can be at every place. Check the place in the command that makes or moves a record with
   `schema.AllowsPlace(recordType, typeAbove)`. Do not use `Parent` for this, because `Parent` gives a type the fields of another type.
 - Types in code of the application need no `HasRecordTypes`. Pass the key: `ChangeFields(schema, inputs, recordType: "pump")`.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
