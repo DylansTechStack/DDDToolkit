@@ -23,6 +23,7 @@ on that query and returns the object or `null`.
 - **Per tenant.** A subscriber gets the changes of the tenant that the caller works in. `changes` refuses another tenant
   with `Realtime.Tenant.Other`. The tenant of a change is the property `TenantId` of the aggregate. An aggregate whose key is
   the id of the tenant, such as the organization, names its key with `[Realtime(Tenant = nameof(Id))]`.
+- **Start.** `changesCursor` returns the cursor of the newest change, for a client that reads its objects for the first time.
 - **Catch-up.** `changes(after, first)` returns the last change of each object after a cursor, oldest first. On Postgres the
   reader returns a change only when every transaction that started earlier has ended, so a client that keeps its cursor
   misses no change.

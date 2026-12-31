@@ -148,9 +148,30 @@ query($after: String) {
 ```
 
 - `changes` returns the last change of each object after the cursor. An object that changed twice gives one change.
+- A call without `after` starts at the oldest change that the table keeps. The default clean-up keeps the changes of 7 days.
 - A cursor that `changes` did not write gets the refusal `Realtime.Cursor.Invalid`.
 - A cursor to a row that the clean-up deleted gets the refusal `Realtime.Cursor.Expired`.
 - The field `changes` of another tenant gets the refusal `Realtime.Tenant.Other`.
+
+### Start without the older changes
+
+A client that opens for the first time reads its objects from the server, so it does not need the older changes. The field
+`changesCursor` returns the cursor of the newest change of the tenant.
+
+```graphql
+query {
+  overviewOfMine {
+    tenant { changesCursor }
+  }
+}
+```
+
+1. The client reads `changesCursor` and waits for the response.
+2. The client reads its objects.
+3. The client subscribes to `nodeChanges`, and calls `changes` with the cursor of step 1.
+
+Step 3 returns the changes that a save made after step 1. On Postgres the cursor leaves out a change while an earlier
+transaction still runs, and `changes` returns that change later. A tenant without changes gets a cursor that never expires.
 
 ## Send a change from a handler
 
@@ -249,7 +270,7 @@ that cursor with `Realtime.Cursor.Expired`.
 ```
 
 - The reader compares the cursor with the cursor of the oldest row of the table. A cursor below that row is expired.
-- The client then reads its lists again, and calls `changes` without `after` to get a new `endCursor`.
+- The client then reads `changesCursor`, reads its lists again, and calls `changes` with the new cursor.
 - A call without `after` never gets this refusal.
 - Leo was offline for 8 days. His cursor points to a row that the clean-up deleted, so `changes` refuses his cursor. Leo's
   client reads the projects again.
