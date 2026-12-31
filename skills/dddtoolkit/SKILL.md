@@ -800,6 +800,7 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - A field belongs to every record or to one or more types: `new NewField(label, type) { RecordTypes = ["repair"] }`, and
   `SetRecordTypesAsync(field, recordTypes)` of the field service. Pass `workOrder.RecordType` to `schema.Read` and `schema.For`. A record
   keeps its values when its type changes, and `schema.ReadOfOtherRecordTypes` returns the values that the type does not show.
+- The key of a type comes from its label. `new NewRecordType(label) { Key = FieldKey.Create("pump") }` gives a fixed key, for example in an import.
 - A subtype has the fields of the type above it: `new NewRecordType(label) { Parent = "repair" }` or `SetParentAsync("quay_repair", "repair")`.
   There is one level. Check a field with `schema.AppliesTo(field, recordType)`, because `field.AppliesTo` does not know the type above.
   `schema.SubtypesOf("repair")` gives the keys for a filter on every repair.

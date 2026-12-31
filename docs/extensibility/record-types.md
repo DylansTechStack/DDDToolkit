@@ -71,7 +71,7 @@ var added = await recordTypes.AddAsync<WorkOrder>(
 
 | Method | What it does |
 |---|---|
-| `AddAsync` | Adds a type after the last type. The key comes from the label, so "Large repair" gets the key `large_repair`. |
+| `AddAsync` | Adds a type after the last type. The key comes from the label, so "Large repair" gets the key `large_repair`. `Key` of `NewRecordType` gives another key. |
 | `RenameAsync`, `DescribeAsync`, `SetIconAsync` | Change the label, the description or the icon. The key stays the same. |
 | `SetParentAsync` | Puts a type below another type, or at the top. |
 | `AllowPlaceAsync`, `DisallowPlaceAsync` | Add and remove a place where the records of the type can stand in a hierarchy. |
