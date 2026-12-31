@@ -16,11 +16,13 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
 {
     private const string SessionPurpose = "DTS.DDD.AspNetCore.Bff.Session.v1";
     private const string SignInPurpose = "DTS.DDD.AspNetCore.Bff.SignIn.v1";
+    private const string ConnectionPurpose = "DTS.DDD.AspNetCore.Bff.Connection.v1";
 
     private readonly BffOptions _options = options.Value;
     private readonly BffHostCookie _cookie = new(options.Value.CookieName, options.Value.CookieDomain);
     private readonly IDataProtector _session = protection.CreateProtector(SessionPurpose);
     private readonly ITimeLimitedDataProtector _signIn = protection.CreateProtector(SignInPurpose).ToTimeLimitedDataProtector();
+    private readonly ITimeLimitedDataProtector _connection = protection.CreateProtector(ConnectionPurpose).ToTimeLimitedDataProtector();
     private readonly ChunkingCookieManager _chunks = new() { ThrowForPartialCookies = false };
 
     /// <summary>Whether the request carries the session cookie.</summary>
@@ -95,11 +97,44 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
     /// <summary>Expires the cookie of a code flow sign-in.</summary>
     public void ExpireSignIn(HttpContext context) => context.Response.Cookies.Delete(SignInCookieName(context), SignInCookieOptions(context));
 
+    /// <summary>
+    /// Sets the cookie with the token of a connection access. The browser sends the cookie only below
+    /// <see cref="BffOptions.BasePath"/>, until <see cref="BffOptions.ConnectionTokenLifetime"/> has passed.
+    /// </summary>
+    public void WriteConnectionToken(HttpContext context, BffConnectionCookie connection)
+    {
+        var value = Base64UrlEncode(_connection.Protect(JsonSerializer.SerializeToUtf8Bytes(connection), time.GetUtcNow() + _options.ConnectionTokenLifetime));
+        var cookie = ConnectionCookieOptions(context);
+        cookie.MaxAge = _options.ConnectionTokenLifetime;
+        _chunks.AppendResponseCookie(context, ConnectionCookieName(context), value, cookie);
+    }
+
+    /// <summary>Reads the cookie with the token of a connection access and expires the cookie.</summary>
+    public BffConnectionCookie? TakeConnectionToken(HttpContext context)
+    {
+        if (_chunks.GetRequestCookie(context, ConnectionCookieName(context)) is not { Length: > 0 } value)
+        {
+            return null;
+        }
+
+        _chunks.DeleteCookie(context, ConnectionCookieName(context), ConnectionCookieOptions(context));
+        try
+        {
+            return JsonSerializer.Deserialize<BffConnectionCookie>(_connection.Unprotect(Base64UrlDecode(value), out _));
+        }
+        catch (Exception exception) when (exception is CryptographicException or FormatException or JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The cookie of the host of the request: from <see cref="BffOptions.HostCookies"/>, or the cookie of every other host.</summary>
     private BffHostCookie CookieOf(HttpContext context)
         => _options.HostCookies.TryGetValue(context.Request.Host.Host, out var cookie) ? cookie : _cookie;
 
     private string SignInCookieName(HttpContext context) => CookieOf(context).CookieName + "-sign-in";
+
+    private string ConnectionCookieName(HttpContext context) => CookieOf(context).CookieName + "-connection";
 
     private static CookieOptions SessionCookieOptions(BffHostCookie host) => new()
     {
@@ -120,6 +155,15 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
         IsEssential = true,
     };
 
+    private CookieOptions ConnectionCookieOptions(HttpContext context) => new()
+    {
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.Strict,
+        Path = context.Request.PathBase.Add(_options.BasePath).Value,
+        IsEssential = true,
+    };
+
     private static string Base64UrlEncode(byte[] bytes) => System.Buffers.Text.Base64Url.EncodeToString(bytes);
 
     private static byte[] Base64UrlDecode(string value) => System.Buffers.Text.Base64Url.DecodeFromChars(value);
@@ -134,4 +178,4 @@ internal sealed class BffCookies(IOptions<BffOptions> options, IDataProtectionPr
 internal sealed record BffCookieSession(string Id, string UserId, BffTokens Tokens, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt);
 
 /// <summary>A code flow sign-in between the redirect to the provider and the callback.</summary>
-internal sealed record BffPendingSignIn(string State, string CodeVerifier, string ReturnPath, Uri RedirectUri);
+internal sealed record BffPendingSignIn(string State, string CodeVerifier, string ReturnPath, Uri RedirectUri, BffPendingAccess? Access = null);
