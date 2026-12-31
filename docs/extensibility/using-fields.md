@@ -62,8 +62,9 @@ public static class WorkOrderFields
   line, a postal code, a city and a country. A value of the type `Reference` refers to a person or a company. See
   [Fields that refer to a person or a company](#fields-that-refer-to-a-person-or-a-company).
 - `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
-  field with `ChangeFieldsByModule`. `NewField.Source` gives a field that a tenant adds its source, for example `Measured` for
-  the field "Pressure". `SetSourceAsync` changes the source until a record has a value for the field.
+  field with `ChangeFieldsByModule`. When a tenant adds a field, `NewField.Source` sets the
+  source of the field. For example, the field "Pressure" gets the source `Measured`. `SetSourceAsync` changes the source until a
+  record has a value for the field.
 - Read `IsRequired` in a form of your application to mark an empty field. `ChangeFields` accepts a record without the value.
   `FieldSchema.Missing` returns the required fields without a value, for an application that refuses a next step.
 
@@ -243,7 +244,7 @@ var berth = await fields.AddAsync<WorkOrder>(new FieldLabel([new("en", "Berth")]
 | `CreateCopiesAsync` | Makes the copy of every record kind of the module. A second call keeps the existing copies. |
 | `AddAsync` | Adds a field. The key comes from the label, so `Berth` gets the key `berth`. |
 | `RenameAsync`, `MoveAsync`, `SetRequiredAsync`, `SetFilterableAsync` | Change a field. The key stays the same. |
-| `SetSourceAsync` | Sets who writes the value, when no record has a value for the key. `Extensibility.Field.Source-Locked` refuses the change of a field with values. |
+| `SetSourceAsync` | Sets who writes the value, when no record has a value for the key. `SetSourceAsync` returns the refusal `Extensibility.Field.Source-Locked` when a record has a value for the key. |
 | `SetUnitAsync` | Sets or removes the unit of a number, when no record has a value for the key. |
 | `SetRecordTypesAsync` | Sets the record types that have the field. The key and the values stay. |
 | `RemoveAsync`, `RestoreAsync` | Hide a field and show it again. The records keep their values. |
