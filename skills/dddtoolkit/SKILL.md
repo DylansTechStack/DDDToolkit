@@ -620,8 +620,8 @@ write a job table or a polling `BackgroundService` by hand.
 - Tenancy exports the policy for the run of a job, on every table with `[OfTenant]`. A handler that reads another table needs a
   rule for `RowAccessRoles.SystemIn` on that table.
 
-`IDocumentConverter` of `DylansTechStack.Pro.DocumentConversion` converts a Word document to a PDF, and
-`MergePdfsAsync` merges PDFs into one PDF in the order of the list. Register it with
+`IDocumentConverter` of `DylansTechStack.Pro.DocumentConversion` converts a Word document to a PDF. Its method
+`MergePdfsAsync` merges PDFs into one PDF in the order of the list. Register the converter with
 `AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
 Full pages: `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` and `document-conversion/overview`.
 
