@@ -515,11 +515,11 @@ query {
 | `Extensibility.RecordType.Unknown` | The tenant has no record type with the key. |
 | `Extensibility.RecordType.Archived` | The record type is archived, so the record cannot get the type. |
 | `Extensibility.RecordType.Parent-Refused` | The type above is a subtype, or the type has subtypes. A subtype has no subtypes. |
-| `Extensibility.RecordType.Duplicate` | Another record type has the label. |
-| `Extensibility.RecordType.Limit-Reached` | The tenant added 100 record types to the record kind. |
+| `Extensibility.RecordType.Duplicate` | Another record type has the label or the key. |
+| `Extensibility.RecordType.Limit-Reached` | The tenant added 500 record types to the record kind. |
 | `Extensibility.RecordType.Key-Invalid` | The key of a type of the application is empty or has more than 100 characters. |
-| `Extensibility.RecordType.Description-TooLong` | The description has more than 500 characters. |
-| `Extensibility.RecordType.Icon-TooLong` | The name of the icon has more than 50 characters. |
+| `Extensibility.RecordType.Description-TooLong` | The description has more than 4000 characters. |
+| `Extensibility.RecordType.Icon-TooLong` | The name of the icon has more than 64 characters. |
 | `Extensibility.Field.HasValues` | A record has a value, so the field cannot be deleted. |
 | `Extensibility.Field.Supplied` | The application supplies the field, so the field cannot be deleted. |
 | `Extensibility.Field.Limit-Reached` | The tenant added 100 fields to the record kind. |
