@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- The page about customizable fields and the agent skill describe `NewField.Source`, for a measured field that a tenant adds, and `SetSourceAsync`.
+
 ## [0.107.0] - 2026-12-31
 
 ### Added
@@ -21,7 +25,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
-- The page about customizable fields and the agent skill describe `NewField.Source`, for a measured field that a tenant adds, and `SetSourceAsync`.
 - The page `how-a-request-is-checked` names the access file `20261231150131_access.projects.ddd.sql` of the Tenancy sample.
 
 ## [0.106.0] - 2026-12-31
