@@ -268,7 +268,7 @@ app.MapSupabaseBff().MapPost("/microsoft-photo", async (HttpContext context, IBf
 ```
 
 The diagram shows the way of the token of Microsoft (purple: the steps of the BFF; green: the endpoint of the host with the token;
-red: a refusal, and the browser keeps its session).
+grey: Microsoft, which is not part of the package; red: a refusal, and the browser keeps its session).
 
 ```mermaid
 flowchart LR
