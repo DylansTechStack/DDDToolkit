@@ -903,7 +903,10 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 - A class `Client` that keeps the address in another property or in a customizable field overrides `RegisterAddress` (the default is
   `BillingAddress`) and `StoreRegisterAddress(address)`. Call `RegisterAddressChanged(before, after)` when a person changes the
   address.
-- `DeactivateAsync` sets `IsActive` of a client to `false`. Only a merge deletes a client.
+- `DeactivateAsync` sets `IsActive` of a client to `false`.
+- `DeleteAsync(client, ct, configure)` closes a client and keeps its data, `RestoreAsync` undoes the delete, and `EraseAsync` removes the client with its
+  contacts, locations and notes. `DeleteContactAsync`, `RestoreContactAsync` and `EraseContactAsync` do the same for a contact. Write an
+  `IClientErasePart<ClientId>` for a table of the same context that holds a client id.
 - A tenant can keep a list of types, such as Customer and Supplier. `IClientTypeService.CreateAsync(name, ct)` adds one, and
   `IClientService.ChangeTypesAsync(client, keys, ct)` replaces the types of a client. A client stores the keys.
   `outbox.AddClientTypeDomainEvents()` registers the events.
@@ -1105,6 +1108,8 @@ outbox.AddPurgeReceiptEvents();
 - The purge keeps a record with work, unless `DeletedRecord.WithWork` is `true` and no module counts more than `ConfirmedUses`.
 - A command that adds data to a record, or restores the record, calls `context.IsHeldForPurgeAsync(kind, record, ct)` as system work in the tenant, and
   refuses when the result is `true`.
+- `PurgeReleased.IsKept` goes to `ReleaseAsync(..., isKept, ct)`. `context.ListKeptRecordsAsync(kind, ct)` returns the records that the recycle bin keeps, so
+  a module reports them as `Blockers` and not as `WaitsFor`.
 - A worker calls `ListDueTenantsAsync` in `BeginSystemBypassingRowAccess()`, and per tenant `FailOverdueCountsAsync` and `StartDueAsync`. The
   application writes the `[RowAccess]` rule for `RowAccessRoles.System` on `RecycledRecord`.
 - The project that exports the Supabase migrations references `DylansTechStack.Pro.RecycleBin.EntityFramework`, so the generator writes the

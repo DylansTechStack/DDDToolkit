@@ -153,8 +153,8 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 
 | Part | Methods of `IClientService` |
 |---|---|
-| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeTypesAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `CompareWithRegisterAsync`, `DeactivateAsync`, `ReactivateAsync`, `MergeAsync` |
-| Contacts | `AddContactAsync`, `ChangeContactAsync`, `ChangeDefaultContactAsync`, `ChangeBillingContactAsync`, `DeactivateContactAsync`, `ReactivateContactAsync` |
+| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeTypesAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `CompareWithRegisterAsync`, `DeactivateAsync`, `ReactivateAsync`, `DeleteAsync`, `RestoreAsync`, `EraseAsync`, `MergeAsync` |
+| Contacts | `AddContactAsync`, `ChangeContactAsync`, `ChangeDefaultContactAsync`, `ChangeBillingContactAsync`, `DeactivateContactAsync`, `ReactivateContactAsync`, `DeleteContactAsync`, `RestoreContactAsync`, `EraseContactAsync` |
 | Locations | `AddLocationAsync`, `RenameLocationAsync`, `ChangeLocationAddressAsync`, `ChangeLocationContactAsync`, `ChangePrimaryLocationAsync`, `RemoveLocationAsync` |
 | Reads | `GetAsync`, `ListAsync`, `ListSubsidiariesAsync`, `ListAncestorsAsync`, `ListByContactAsync`, `ListByLocationAsync` |
 
@@ -286,6 +286,40 @@ services.AddScoped<IClientMergePart<ClientId>, MovesClientFiles>();
 
 Another module, such as Projects, replaces the id in its tables when it handles an integration event. The application maps
 the domain event `ClientMerged(ClientId, MergedId)` to that integration event.
+
+## Delete, restore and erase a client
+
+A client goes away in two steps, so a person can undo a mistake. `DeleteAsync` closes the client and keeps its data. `EraseAsync` removes the
+rows later. The diagram shows the states. Purple: a deleted client; green: a client in use; red: no row is left.
+
+```mermaid
+flowchart LR
+    active["<b>Eastport</b><br/><small>IsActive</small>"]:::good
+    deleted["<b>Eastport</b><br/><small>IsDeleted</small>"]:::strong
+    gone["<b>Eastport</b><br/><small>erased</small>"]:::bad
+    active -->|DeleteAsync| deleted
+    deleted -->|RestoreAsync| active
+    deleted -->|EraseAsync| gone
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+- `DeleteAsync` sets `IsActive` to `false` and `IsDeleted` to `true`. `configure` sets the properties of the application, such as who deleted
+  the client. A second delete changes no state.
+- `RestoreAsync` gives the client the state from before the delete. A client that was not active before the delete stays not active.
+  `ReactivateAsync` of a deleted client restores the client and makes it active.
+- `EraseAsync` removes the client with its contacts, its locations and its notes, and returns the number of rows. The service returns
+  `Clients.Client.HasSubsidiaries` when another client is below the client. Nobody can undo this call.
+- `DeleteContactAsync`, `RestoreContactAsync` and `EraseContactAsync` do the same for a contact. A restored contact is the default contact or
+  the billing contact again when no other contact took that place. A location with an erased contact has no contact.
+- `MergeAsync` returns `Clients.Client.Deleted` when one of the two clients is deleted.
+
+A table of the application in the same context can hold the id of a client. Write one `IClientErasePart<ClientId>` per table, and register
+the class as an `IClientMergePart<ClientId>`. `EraseAsync` calls each registered class before the save.
+
+The package has no list of deleted clients and no period. [The recycle bin](../recycle-bin/overview.md) has both. Its `IPurgeSource` calls
+`EraseAsync`.
 
 ## Properties of the application on a contact
 
@@ -481,8 +515,13 @@ Each event holds ids only, so the outbox has no personal data of a contact.
 | `ClientContactChanged` | `clients.contact-changed` |
 | `ClientContactDeactivated` | `clients.contact-deactivated` |
 | `ClientContactReactivated` | `clients.contact-reactivated` |
+| `ClientContactDeleted` | `clients.contact-deleted` |
+| `ClientContactErased` | `clients.contact-erased` |
+| `ClientContactRestored` | `clients.contact-restored` |
 | `ClientCreated` | `clients.client-created` |
 | `ClientDeactivated` | `clients.client-deactivated` |
+| `ClientDeleted` | `clients.client-deleted` |
+| `ClientErased` | `clients.client-erased` |
 | `ClientDetailsChanged` | `clients.client-details-changed` |
 | `ClientLocationAdded` | `clients.location-added` |
 | `ClientLocationChanged` | `clients.location-changed` |
@@ -491,6 +530,7 @@ Each event holds ids only, so the outbox has no personal data of a contact.
 | `ClientNoteAdded` | `clients.note-added` |
 | `ClientParentChanged` | `clients.client-parent-changed` |
 | `ClientReactivated` | `clients.client-reactivated` |
+| `ClientRestored` | `clients.client-restored` |
 | `ClientRenamed` | `clients.client-renamed` |
 | `ClientTypeChanged` | `clients.type-changed` |
 | `ClientTypeCreated` | `clients.type-created` |
@@ -513,6 +553,8 @@ The outbox sends none of these events to another module until the application ma
 | `Clients.Type.Name-Taken` | Another type has the name in any upper or lower case. |
 | `Clients.Type.Key-Taken` | Another type has the key that the caller gave. |
 | `Clients.Type.InUse` | A client has the type that would be removed. |
+| `Clients.Client.Deleted` | A client of a merge is deleted. |
+| `Clients.Client.HasSubsidiaries` | The erased client has a client below it. |
 | `Clients.Merge.SameClient` | Both ids of a merge are the same. |
 | `Clients.Merge.Kind-Differs` | One client of a merge is an organization and the other a person. |
 | `Clients.Parent.NotOrganization` | The client or the parent is a person, or a person would keep clients below it. |

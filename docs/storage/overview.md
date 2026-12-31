@@ -323,7 +323,7 @@ The category comes from the content type by a fixed map: `Image`, `Document`, `S
 
 ## Remove files and the sweep
 
-`RemoveAsync(id)`, `ClearSlotAsync(kind, target)` and `RemoveTargetAsync(target)` set the status `Removed`. The sweep
+`RemoveAsync(id)`, `RemoveAsync(ids)`, `ClearSlotAsync(kind, target)` and `RemoveTargetAsync(target)` set the status `Removed`. The sweep
 deletes the object and then the row. A delete that fails stays on the row with its error, and a later run tries again
 after 1, 2, 4 and up to 64 minutes.
 

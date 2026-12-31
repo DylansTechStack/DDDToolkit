@@ -222,6 +222,21 @@ foreach (var tenant in await DueTenantsAsync(tenancy, cancellationToken))
 `StartDueAsync` starts the first kind with a record that is due. The next kind starts when no purge of an earlier kind runs. With more than one kind,
 call `StartDueAsync` also after the events `RecordPurged`, `RecordKept` and `PurgeReleased`.
 
+## Records that stay
+
+`PurgeReleased` has `IsKept`. The value is `true` when the recycle bin keeps the record, and `false` when the purge tries again later. The handler of a
+module passes the value to `ReleaseAsync`, and the receipt stores the value.
+
+`ListKeptRecordsAsync` returns the ids of the kept records of a kind from the receipts of the module. A module uses the ids to choose between `WaitsFor`
+and `Blockers`. For example, a client has two deleted projects. The purge of the client waits for the project that still waits, and a kept project is a
+blocker.
+
+```csharp
+var kept = await context.ListKeptRecordsAsync(RecycledKind.Create(ProjectPurge.Kind), cancellationToken);
+```
+
+A person who deletes or restores a kept record again sends a release with `IsKept` `false`. The record is then no longer in the list.
+
 ## Row level security
 
 The generator writes the row level security (RLS) policies of the table `PurgeReceipts`. System work with a scope reads, adds and changes
