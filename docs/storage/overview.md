@@ -333,10 +333,10 @@ var moved = await files.MoveAsync(file, "report", new FileTarget("inspection", i
 - The object keeps its bucket and its path, so a signed URL stays valid. The new kind needs the same bucket as the file.
 - The service checks the content type and the size against the new kind.
 - The file raises the domain event `FileMoved` with the old and the new target. The file raises no `FileStored` and no `FileRemoved`.
-- A pending or removed file gives `Storage.File.NotStored`.
+- `MoveAsync` returns the refusal `Storage.File.NotStored` for a pending or removed file.
 - The new kind cannot be a slot or an image kind. `MoveAsync` throws an `ArgumentException` for such a kind.
 
-The row access rules of the application read the new kind and target after the move.
+After the move, the `[RowAccess]` rules of the application filter the file by its new kind and target.
 
 ## Remove files and the sweep
 
