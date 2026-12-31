@@ -618,7 +618,7 @@ await notifications.PublishAsync(
 ## The notification list
 
 `ListAsync(recipient, page)` returns a page of the listed notifications, newest first. `CountUnreadAsync` returns the
-number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync` and `DismissAsync` change them. Each method takes the
+number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync`, `DismissAsync` and `WithdrawAsync` change them. Each method takes the
 recipient and finds only the recipient's own notifications. `ReadAt` holds the last time that `MarkReadAsync` marked the
 notification as read.
 
@@ -626,6 +626,41 @@ notification as read.
 show Tove that Leo approved the invitation, with the reason in `SupersededReasonKey` and the person in `SupersededBy`. The
 page leaves out a notification that a newer notification with the same `DedupeKey` replaced. `UnreadOnly` leaves out every
 retracted notification.
+
+### A notification for the wrong person
+
+Rhea gets a mail that asks Rhea to decide about a form of Leo, but Tove decides about such forms. `WithdrawAsync` takes the
+notification of Rhea back, and the other recipients keep theirs. The diagram shows what one call changes (purple: the call;
+green: what stays; red: what the call stops).
+
+```mermaid
+flowchart LR
+    call["<b>WithdrawAsync</b><br/><small>Rhea, not-for-me</small>"]:::strong
+    rhea["<b>Notification of Rhea</b><br/><small>Superseded</small>"]:::bad
+    open["<b>Push that still waits</b><br/><small>Cancelled</small>"]:::bad
+    tove["<b>Notification of Tove</b><br/><small>Published</small>"]:::good
+    call --> rhea --> open
+    call ~~~ tove
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+```csharp
+var withdrawn = await notifications.WithdrawAsync(rheaSeat, notificationId, "not-for-me", cancellationToken);
+if (withdrawn.IsSuccess && withdrawn.Value.ActorId is { } leo)
+{
+    // Tell Leo that the request reached the wrong person.
+}
+```
+
+- The third argument is the reason. `SupersededReasonKey` stores the reason, and `SupersededBy` stores the recipient.
+- `WithdrawAsync` returns `Communication.Notification.NotFound` for a notification of another recipient.
+- A notification that is superseded, dismissed or suppressed already keeps its state.
+- `ActorId` is the `Actor` that the publisher gave to `PublishAsync`, for example the author of a message. The value is `null` when
+  the publisher gave no `Actor`.
+- The layout of a Razor mail reads the id of the notification from `Notification.NotificationId`. Protect the id before you put the id
+  in a link, for example with ASP.NET Core Data Protection. Whoever opens the link needs no sign-in.
 
 ## Deliveries about a subject
 
