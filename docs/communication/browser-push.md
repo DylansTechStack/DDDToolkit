@@ -13,7 +13,7 @@ iPhone and an iPad, Web Push works only in a web app that the person added to th
 | The package does | Your application does |
 |---|---|
 | Encrypts each message for the browser ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)). | Asks the person for permission and calls `pushManager.subscribe`. |
-| Signs each request with your VAPID key pair ([RFC 8292](https://www.rfc-editor.org/rfc/rfc8292)). | Makes the key pair once and keeps the private key as a secret. |
+| Signs each request with your key pair, so the push service knows your application ([RFC 8292](https://www.rfc-editor.org/rfc/rfc8292)). | Makes the key pair once and keeps the private key as a secret. |
 | Refuses an endpoint inside a private network. | Has an endpoint or a mutation that receives the subscription of the signed-in person. |
 | Returns the answer of the push service, so the delivery worker deletes a subscription that is gone. | Shows the notification in the service worker, and opens it when the person clicks. |
 
@@ -24,7 +24,7 @@ flowchart LR
     worker["<b>Delivery worker</b><br/><small>calls IOutboundPolicy</small>"]
     transport["<b>WebPushTransport</b><br/><small>encrypts and signs</small>"]
     service["<b>Push service</b><br/><small>Google, Mozilla or Apple</small>"]
-    browser["<b>Leo's browser</b><br/><small>the service worker shows it</small>"]
+    browser["<b>Leo's browser</b><br/><small>the service worker shows the message</small>"]
     worker --> transport --> service --> browser
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
@@ -36,9 +36,11 @@ flowchart LR
 
 ## Register the package
 
-A VAPID key pair identifies your application to the push services. Make the pair once, for example with
-`npx web-push generate-vapid-keys`. A subscription belongs to one key pair. A new key pair ends every subscription, and each person then has
-to subscribe again.
+Voluntary Application Server Identification (VAPID) is the standard with which an application identifies itself to a push service, such as
+the one of Google. The application signs each request with the private key of a key pair, and the browser subscribes with the public key.
+
+Make the key pair once, for example with `npx web-push generate-vapid-keys`. A subscription belongs to one key pair. A new key pair ends
+every subscription, and each person then has to subscribe again.
 
 **Program.cs**
 
@@ -98,8 +100,9 @@ public sealed class RegisterBrowserHandler(INotificationService notifications, I
 - An endpoint that is no https URL gets the refusal code `Communication.PushSubscription.Invalid`.
 - A browser that did not register for 21 days gets no messages. `CommunicationOptions.PushConfirmedWithin` changes the number of days.
 - `UnregisterPushSubscriptionAsync(owner, endpoint)` deletes the subscription at sign-out.
-- With row level security (RLS), the handler registers the browser as system work.
-  [Row level security](phone-push.md#row-level-security) shows the handler and the rule for a phone. A browser needs the same.
+- With row level security (RLS), put `RegisterPushSubscriptionAsync` inside `tenancy.BeginSystemIn(tenant, scope: "notifications")`, or
+  inside `access.BeginSystem("notifications")` without Tenancy. [Row level security](phone-push.md#row-level-security) shows such a handler
+  for a phone. The rule on that page also covers the rows of browsers.
 
 ## Show the message
 
