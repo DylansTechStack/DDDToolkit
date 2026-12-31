@@ -19,6 +19,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
+- The page `how-a-request-is-checked` names the access file `20261231150131_access.projects.ddd.sql` of the Tenancy sample.
 - The diagram in `docs/communication/overview.md` shows that `OutgoingMail` and `RoutedMail` have the files of a mail.
 
 ## [0.105.0] - 2026-12-31
