@@ -57,9 +57,10 @@ public static class WorkOrderFields
 }
 ```
 
-- The field types are `Text`, `LongText`, `Number`, `Boolean`, `Date`, `Option` and `Address`. A field of the type `Option` has a list of
+- The field types are `Text`, `LongText`, `Number`, `Boolean`, `Date`, `Option`, `Address` and `Reference`. A field of the type `Option` has a list of
   options, such as the disciplines `electrical` and `mechanical`. A value of the type `Address` is a `FieldPostalAddress` with a
-  line, a postal code, a city and a country.
+  line, a postal code, a city and a country. A value of the type `Reference` refers to a person or a company. See
+  [Fields that refer to a person or a company](#fields-that-refer-to-a-person-or-a-company).
 - `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
   field with `ChangeFieldsByModule`.
 - Read `IsRequired` in a form of your application to mark an empty field. `ChangeFields` accepts a record without the value.
@@ -108,6 +109,7 @@ services.AddExtensibilityDataLoaders();
 
 - `AddExtensibility` maps the tables `EntityDefinitions`, `FieldDefinitions` and `RecordTypes`, and the column `Fields` in the table of every
   `[Extensible]` class. A migration gives the existing rows the value `{}`.
+- `FieldDefinitions` has the column `ChoiceLists`. An application from before this column adds a migration, and the existing rows get the value `[]`.
 - Call `configurationBuilder.AddDDDToolkitConventions()` in `ConfigureConventions` of the context.
 - Postgres 15 or later is required. Sqlite works for tests. On Sqlite, a filter or a sort order on a `Number`
   field does not work.
@@ -279,6 +281,107 @@ var power = await fields.AddAsync<WorkOrder>(new NewField(new FieldLabel([new("e
 - `SetUnitAsync` returns `Extensibility.Field.Unit-Locked` when a record has a value for the field. The record stores only
   the number, so another unit would change the meaning of the number.
 
+### Fields that refer to a person or a company
+
+A field with the type `Reference` refers to something that already exists, such as a seat or a client. For example, Harbor Works
+adds the field "Contact on site" to its work orders, and Rhea chooses Leo from the team of the work order. The record stores
+`seat:` and the id of Leo. When Leo gets another name, every work order shows the new name.
+
+The application decides in code what a person can choose. A choice list is a class with the ids for one record, for example
+the team of a work order. The attribute `[ChoiceList]` gives the list a key.
+
+A property with `[Refines]` narrows the list per field. For example, one field sets `role` to `site-manager`, and its picker
+shows only the site managers of the team.
+
+**Works.Application/WorkOrders/TeamOfTheOrder.cs**
+
+```csharp
+[ChoiceList("order-team")]
+public sealed class TeamOfTheOrder(IWorkOrderTeams teams) : IChoiceList<WorkOrder, SeatId>
+{
+    [Refines] public string? Role { get; init; }
+
+    public Task<IReadOnlyList<SeatId>> ListAsync(WorkOrder order, ChoiceQuery<SeatId> query, CancellationToken cancellationToken)
+        => teams.ListAsync(order.Id, Role, query, cancellationToken);
+}
+```
+
+- `IWorkOrderTeams` is an interface of the application that reads the team from the tables of the module.
+- The generator writes `services.AddWorksChoiceLists()`, which registers every class with `[ChoiceList]` in the project.
+  [DDD12003](../diagnostics.md#ddd12003) reports a class that the generator cannot register.
+- The definition of a field stores the key `order-team`, so keep the key when the class gets another name.
+- `ChoiceListAttribute.Kind` is the word before the id in the record. The default for `SeatId` is `seat`.
+- `ChoiceListAttribute.Group` separates lists that do not go together. A list of clients with `[ChoiceList("clients", Group = "companies")]`
+  cannot be in one field with `order-team`.
+- The tenant sets a property with `[Refines]` when it picks the list for a field.
+- `query.Search` holds the text that a person typed, and `query.Only` holds the ids that the service checks. A list that ignores
+  them stays correct, except that the picker then shows ids that do not match the text.
+
+The tenant picks the lists when it adds the field.
+
+**Works.Application/WorkOrders/AddWorkOrderField/AddWorkOrderField.cs, a field that refers to a person**
+
+```csharp
+var label = new FieldLabel([new("en", "Contact on site")]);
+var added = await fields.AddAsync<WorkOrder>(new NewField(label, FieldType.Reference) { ChoiceLists = [new FieldChoiceList("order-team")] }, cancellationToken);
+```
+
+The handler that changes the values calls `ChangeValuesAsync` of the service, because the service reads the lists.
+
+**Works.Application/WorkOrders/ChangeWorkOrderFields/ChangeWorkOrderFields.cs, the call with references**
+
+```csharp
+var changed = await fields.ChangeValuesAsync(workOrder, command.Values, cancellationToken: cancellationToken);
+```
+
+The diagram shows how the service uses the list `order-team`. Purple: the choice list; green: what the list returns and what the
+record stores; red: a person outside the team.
+
+```mermaid
+flowchart LR
+    field["<b>contact_on_site</b><br/><small>field of Harbor Works</small>"] --> list["<b>order-team</b><br/><small>TeamOfTheOrder</small>"]
+    list -->|ListChoicesAsync| picker["<b>Picker</b><br/><small>Leo, Rhea</small>"]
+    list -->|ChangeValuesAsync| leo["<b>seat of Leo</b><br/><small>stored</small>"]
+    list -->|ChangeValuesAsync| tove["<b>seat of Tove</b><br/><small>NotInChoiceList</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class list strong
+    class picker,leo good
+    class tove bad
+```
+
+| Method | What it does |
+|---|---|
+| `GetChoiceLists<WorkOrder>()` | Returns the lists that the application registered, for the screen that adds a field. |
+| `ListChoicesAsync(order, key, search)` | Returns the choices per list of the field, for the picker. |
+| `ChangeValuesAsync(order, inputs)` | Refuses a new value that is in no list of the field, and stores the other values like `ChangeFields`. |
+| `ReadValuesAsync(order)` | Returns the values with `IsAvailable` on every reference. |
+| `ClearGoneAsync(order)` | Clears a value that left a list with `WhenGone.Clear`. |
+| `SetChoiceListsAsync(address, lists)` | Replaces the lists of a field. The records keep their values. |
+
+- `ChangeFields` returns `Extensibility.Value.NotChecked` for a new reference, because it reads no list.
+- An id that does not exist, an id outside the lists and an id of another tenant all give the refusal `Extensibility.Value.NotInChoiceList`.
+- `ListChoicesAsync` and `ChangeValuesAsync` read the lists with the access of the caller.
+- `ReadValuesAsync` and `ClearGoneAsync` read the lists as system work in a new service scope, so the result is the same for every caller.
+
+#### A person who leaves the list
+
+Leo leaves the team of the work order. The work order keeps the reference to Leo, and `ReadValuesAsync` returns `IsAvailable` with the value
+`false`. A form uses `IsAvailable` to show a notice next to the name. Rhea can still change the other fields, because the service checks only a
+new reference.
+
+The property `ChoiceListAttribute.WhenGone` has the value `Keep` by default. Set the property to `Clear` for a value that has no meaning after a
+change. For example, the list `client-contacts` has the contacts of the client of the work order:
+
+```csharp
+[ChoiceList("client-contacts", Kind = "contact", WhenGone = WhenGone.Clear)]
+```
+
+The handler that changes the client calls `ClearGoneAsync` and then
+saves the work order. The list gets the changed work order as its argument. A list that also reads tables sees only committed rows, because the lists
+run in a new service scope. The value stays when another list of the field still has the person.
+
 ### Fields of a record type
 
 A field with `RecordTypes` belongs to a part of the records. For example, the field `depth` belongs to the work orders of the type
@@ -303,7 +406,9 @@ var sorted = found.Value.OrderByField(schema, FieldKey.Create("berth"));
 
 - The filters are `Contains`, `Is`, `AtLeast`, `AtMost`, `AnyOf`, `Empty` and `Filled`.
 - A filter works on a field with `IsFilterable`.
-- Only the filters `Empty` and `Filled` work on an address. `OrderByField` returns `Extensibility.Field.NotSortable` for an address.
+- Only the filters `Empty` and `Filled` work on an address. `OrderByField` returns `Extensibility.Field.NotSortable` for an address
+  and for a reference.
+- `FieldFilter.Is` on a reference keeps the records with the same kind and the same id.
 - `FieldFunctions.City(order.Fields, "site")` reads the city of an address in a `Where` that also reads other columns, for
   example a search in the title or the city. A removed field keeps its values, so check the schema for the field first.
   In the Tenancy sample, `GET /projects/{id}/inspections?defectCity=Rotterdam` returns the inspections with a defect in Rotterdam.
@@ -340,6 +445,38 @@ query {
   generator writes that name.
 - `FieldValueInput` and `FieldFilterInput` are the inputs. `inputs.ToInputs()` gives the inputs of `ChangeFields`, and
   `filters.ToFilters()` gives the filters of `WhereFields`.
+
+### References in GraphQL
+
+`AddExtensibilityTypes(withReferences: true)` adds the types `ReferenceFieldValue`, `FieldChoices` and `ChoiceList`. A `ReferenceFieldValue` has
+the kind, the text for `FieldValueInput.reference` and `isAvailable`. The module adds a field with the seat in a type
+extension, and the gateway reads the name of the seat from the module Tenants.
+
+**Works.Api/ReferenceFieldValueType.cs**
+
+```csharp
+[ExtendObjectType(typeof(ReferenceValue))]
+internal static class ReferenceFieldValueType
+{
+    public static ReferencedSeat? GetSeat([Parent] ReferenceValue value)
+        => value.Reference.Kind == "seat" ? new(SeatId.Parse(value.Reference.Id)) : null;
+}
+```
+
+```graphql
+query {
+  workOrders {
+    fields { key ... on ReferenceFieldValue { reference isAvailable seat { displayName } } }
+  }
+}
+```
+
+- `ReferencedSeat` is a record of the module with the id of a seat.
+- `isAvailable` is `null` when the resolver used `FieldSchema.Read`, because that method reads no list.
+- The gateway refuses to compose two schemas with `ReferenceFieldValue` when only one of them has the field `seat`. Pass `withReferences: true`
+  only in the schemas of modules with choice lists, and add the same fields in each of these schemas.
+- In the Tenancy sample, the choice list `project-inspectors` has the seats that recorded an inspection of the project.
+  `inspectionFieldAdd` takes the list in `choiceLists`, and the field `fieldChoices` of an inspection returns the choices.
 
 ### Who filled in a value in GraphQL
 
@@ -389,13 +526,21 @@ query {
 | `Extensibility.Field.NoOptions` | The field has another type than `Option`. |
 | `Extensibility.Field.NoUnit` | The field has another type than `Number`, so it has no unit. |
 | `Extensibility.Field.Unit-Locked` | A record has a value, so the unit cannot change. |
-| `Extensibility.Field.NotSortable` | The field has the type `Address`, and a list cannot sort on it. |
+| `Extensibility.Field.NotSortable` | The field has the type `Address` or `Reference`, and a list cannot sort on it. |
+| `Extensibility.Field.NoChoiceLists` | The field has another type than `Reference`, so it has no choice lists. |
+| `Extensibility.ChoiceList.Missing` | A field with the type `Reference` gets no choice list. |
+| `Extensibility.ChoiceList.Unknown` | The application registered no list with the key for the record kind. |
+| `Extensibility.ChoiceList.Mixed` | The lists have different values for `Group`. |
+| `Extensibility.ChoiceList.Refinement-Invalid` | The list has no property `[Refines]` with the name, or the value is empty or has more than 200 characters. |
+| `Extensibility.ChoiceList.Limit-Reached` | The field gets more than 20 lists. |
 | `Extensibility.Option.InUse` | A record has the option as its value. |
 | `Extensibility.Option.Limit-Reached` | The field has 200 options. |
 | `Extensibility.Value.Type-Mismatch` | The value has another type than the field. |
 | `Extensibility.Value.TooLong` | The text has more than 500 characters, or more than 10,000 for a long text. The line or the city of an address has more than 200, or the postal code more than 20. |
 | `Extensibility.Value.Country-Invalid` | The country of an address is no code of two letters, such as `NL`. |
 | `Extensibility.Value.Option-Unknown` | The field does not have the option. |
+| `Extensibility.Value.NotInChoiceList` | No list of the field has the chosen value. |
+| `Extensibility.Value.NotChecked` | `ChangeFields` got a new reference. Call `ChangeValuesAsync`. |
 | `Extensibility.Value.NotEditable` | A person changes a measured or an external field. |
 | `Extensibility.Value.TooMany` | A GraphQL input has two values. |
 | `Extensibility.Filter.NotFilterable` | The field has no `IsFilterable`. |

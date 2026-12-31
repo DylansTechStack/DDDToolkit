@@ -787,6 +787,13 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
   Use this type for an address instead of four text fields.
 - A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
   of units with their symbols in the application, and check the key against the list.
+- A field that refers to a seat, a client or a contact has `FieldType.Reference`. Write one class per list of choices:
+  `[ChoiceList("order-team")] class TeamOfTheOrder : IChoiceList<WorkOrder, SeatId>`. Register the classes with the generated
+  `services.Add{Module}ChoiceLists()`. The tenant picks the lists with `new NewField(label, FieldType.Reference) { ChoiceLists = [new("order-team")] }`.
+- Change the values of a record that can have references with `fields.ChangeValuesAsync(workOrder, inputs)`. `ChangeFields` refuses a
+  new reference. `ListChoicesAsync` fills the picker, and `ReadValuesAsync` returns `IsAvailable` for a person who left the list.
+- Mark a list with `[ChoiceList("client-contacts", WhenGone = WhenGone.Clear)]`. Call `ClearGoneAsync` before the save of a change that removes a
+  chosen person from the list, such as another client of the work order.
 - A tenant makes types of a record, such as "Repair" for a work order, with `[Extensible("Works.WorkOrder", HasRecordTypes = true)]` and
   `IRecordTypeService` (`AddAsync`, `RenameAsync`, `DescribeAsync`, `SetIconAsync`, `SetParentAsync`, `MoveAsync`, `ArchiveAsync`, `RestoreAsync`). Write no
   aggregate or table for such types. The generator writes `RecordType` and `ChangeRecordType(schema, recordType)`.
@@ -799,7 +806,7 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Types in code of the application need no `HasRecordTypes`. Pass the key: `ChangeFields(schema, inputs, recordType: "pump")`.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
-  source schema of a gateway.
+  source schema of a gateway. Pass `withReferences: true` only in the schemas of modules with choice lists.
 - Full pages: `extensibility/overview`, `extensibility/using-fields` and `extensibility/record-types`.
 
 ## Clients

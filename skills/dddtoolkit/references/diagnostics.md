@@ -1155,6 +1155,12 @@ with `HasRecordTypes = true` also a member called `RecordType` or `ChangeRecordT
 Error, at a class marked `[SuppliedFields<TRecord>]` that the generator cannot read. Make the class static, and public or
 internal. Put the class in the project of `TRecord`, which is marked `[Extensible]`.
 
+## DDD12003
+
+Error, at a class marked `[ChoiceList("key")]` that the generator cannot register. Implement `IChoiceList<TRecord, TId>` on a
+public or internal class without type parameters. Write the key in lowercase letters, digits and hyphens, such as `order-team`.
+Make a property marked `[Refines]` a public `string` with an `init` accessor.
+
 ## DDD13001
 
 Error, at a class marked `[Searchable]` that the generator of Search cannot write the filter into. Make the class and the types

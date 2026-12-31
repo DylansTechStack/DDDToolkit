@@ -140,12 +140,13 @@ problem, and the fix.
 | [DDD11001](#ddd11001) | Error | The kinds a permission lists are kinds of seat, each once |
 | [DDD12001](#ddd12001) | Error | An [Extensible] class can take the fields |
 | [DDD12002](#ddd12002) | Error | A [SuppliedFields] class is static and names an [Extensible] class of its project |
+| [DDD12003](#ddd12003) | Error | A [ChoiceList] class implements IChoiceList and can be registered |
 | [DDD13001](#ddd13001) | Error | A [Searchable] class can take the search filter |
 | [DDD13002](#ddd13002) | Error | IsSearchable() holds only what a query can check |
 
 The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10005 come from Tenancy's generators and analyzers, which
 ship in `DylansTechStack.Pro.Tenancy.Abstractions`. DDD11001 comes from Membership's generators.
-DDD12001 and DDD12002 come from the generator of Extensibility. DDD13001 and DDD13002 come from the generator of Search.
+DDD12001 to DDD12003 come from the generators of Extensibility. DDD13001 and DDD13002 come from the generator of Search.
 
 Most of these diagnostics say that a generator could not do what a declaration asks. The others are rules about
 the model. The code they report compiles, reads well, and does something other than what it seems to do. These
@@ -4844,6 +4845,25 @@ reports a class that:
 - is not static, or has type parameters;
 - is private;
 - names a class that is not marked `[Extensible]`, or a class of another project.
+
+## DDD12003
+
+**A [ChoiceList] class implements IChoiceList and can be registered.**
+
+```csharp
+[ChoiceList("Order Team")]                      // DDD12003: the key has a space and capitals
+public sealed class TeamOfTheOrder : IChoiceList<WorkOrder, SeatId> { /* ... */ }
+```
+
+The generator registers every [choice list](extensibility/using-fields.md#fields-that-refer-to-a-person-or-a-company) of the project in
+`Add{Module}ChoiceLists()`. DDD12003 reports a class that:
+
+- does not implement `IChoiceList<TRecord, TId>`;
+- is abstract, private or has type parameters;
+- has a key that is not 1 to 63 lowercase letters, digits and hyphens with a letter first;
+- has a property marked `[Refines]` that is not a public `string` with an `init` or `set` accessor.
+
+The generator leaves the reported class out of the registration.
 
 ## DDD13001
 
