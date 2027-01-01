@@ -10,6 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.109.0] - 2027-01-01
+
 ### Added
 
 - The page `docs/webhooks/overview.md` and the agent skill describe the package `DylansTechStack.Pro.Webhooks` of DTS Pro. The package signs a
