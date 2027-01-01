@@ -128,7 +128,7 @@ public partial class RequirementAttributeGenerationTests
 
                 [RequiresPermission("billing.close")]
                 [RequiresPermission("settings.manage")]
-                public sealed record CloseTheBooks : IBillingRequest;
+                public sealed record CloseBooksCommand : IBillingRequest;
                 """,
                 "Requests.cs")
             .WithDependencyInjection()
@@ -136,7 +136,7 @@ public partial class RequirementAttributeGenerationTests
 
         result.ShouldCompile();
         result.ShouldHaveExactlyDiagnostics();
-        Asked(result, "CloseTheBooks").Should().BeOfType<AccessRequirement.AllOf>()
+        Asked(result, "CloseBooksCommand").Should().BeOfType<AccessRequirement.AllOf>()
             .Which.Cases.Select(each => each.ToString()).Should().Equal(
                 "BillingAccess { Permission = billing.close }", "BillingAccess { Permission = settings.manage }");
     }

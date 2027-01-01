@@ -1,6 +1,9 @@
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Access;
+using DTS.DDD.Mediator.Tests.Requests;
 using DTS.DDD.Results;
+
+[assembly: PermissionWithoutMarker(typeof(HoldsPermission), nameof(HoldsPermission.Of))]
 
 namespace DTS.DDD.Mediator.Tests.Requests;
 
@@ -9,6 +12,12 @@ public static class BasketPermissions
 {
     /// <summary>Reads the baskets of another user.</summary>
     public const string Read = "baskets.read";
+
+    /// <summary>Deletes the baskets of every user.</summary>
+    public const string Delete = "baskets.delete";
+
+    /// <summary>Changes the settings of the shop.</summary>
+    public const string ManageSettings = "settings.manage";
 }
 
 /// <summary>The caller has a permission.</summary>
@@ -42,15 +51,33 @@ public sealed class CountBasketsHandler(StepLog steps) : IQueryHandler<CountBask
     }
 }
 
+/// <summary>Deletes the baskets of every user. A caller needs both permissions.</summary>
+[RequiresPermission(BasketPermissions.Delete)]
+[RequiresPermission(BasketPermissions.ManageSettings)]
+public sealed record DeleteBasketsCommand : ICommand<int>, IBasketRequest;
+
+/// <summary>Handles <see cref="DeleteBasketsCommand"/>.</summary>
+public sealed class DeleteBasketsHandler(StepLog steps) : ICommandHandler<DeleteBasketsCommand, int>
+{
+    public ValueTask<int> Handle(DeleteBasketsCommand command, CancellationToken cancellationToken)
+    {
+        steps.Add("handler");
+        return ValueTask.FromResult(3);
+    }
+}
+
 /// <summary>Decides <see cref="HoldsPermission"/> for a caller with the given permissions.</summary>
 public sealed class PermissionCheck(CallerPermissions caller) : IAccessCheck
 {
+    /// <summary>The refusal code for a caller without the permission.</summary>
+    public const string NotPermitted = "Baskets.Caller.NotPermitted";
+
     public bool Decides(AccessRequirement requirement) => requirement is HoldsPermission;
 
     public ValueTask RequireAsync(AccessRequirement requirement, IRequireAccess request, CancellationToken cancellationToken)
         => caller.Permissions.Contains(((HoldsPermission)requirement).Permission)
             ? ValueTask.CompletedTask
-            : throw new NotPermittedError("Baskets.Caller.NotPermitted", "The caller does not have the permission.").ToException();
+            : throw new NotPermittedError(NotPermitted, "The caller does not have the permission.").ToException();
 }
 
 /// <summary>The permissions of the caller of a test.</summary>
