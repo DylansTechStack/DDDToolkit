@@ -14,6 +14,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- A request may have `[RequiresPermission]` more than once. The caller then holds every permission that the attributes name. Before this version a
+  request with two permissions for the whole tenant wrote `RequiredAccess` in code.
 - The page `docs/webhooks/overview.md` and the agent skill describe the package `DylansTechStack.Pro.Webhooks` of DTS Pro. The package signs a
   message, checks a received message, finds a duplicate and plans the next attempt of a failed send.
 

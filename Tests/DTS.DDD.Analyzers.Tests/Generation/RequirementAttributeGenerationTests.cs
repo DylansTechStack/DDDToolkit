@@ -109,6 +109,38 @@ public partial class RequirementAttributeGenerationTests
             "the property alone needs nothing written but the interface's access behavior");
     }
 
+    [Fact]
+    public void Two_permissions_without_a_marker_on_one_request_are_all_of_their_calls()
+    {
+        var result = GeneratorTestHost.Create(Billing, "Billing.cs")
+            .WithSource(
+                """
+                using DTS.DDD.Access;
+
+                [assembly: PermissionWithoutMarker(typeof(Shop.Billing.BillingAccess), nameof(Shop.Billing.BillingAccess.AtTenant))]
+
+                namespace Shop.Billing;
+
+                public sealed record BillingAccess(string Permission) : AccessRequirement
+                {
+                    public static BillingAccess AtTenant(string permission) => new(permission);
+                }
+
+                [RequiresPermission("billing.close")]
+                [RequiresPermission("settings.manage")]
+                public sealed record CloseTheBooks : IBillingRequest;
+                """,
+                "Requests.cs")
+            .WithDependencyInjection()
+            .RunCore();
+
+        result.ShouldCompile();
+        result.ShouldHaveExactlyDiagnostics();
+        Asked(result, "CloseTheBooks").Should().BeOfType<AccessRequirement.AllOf>()
+            .Which.Cases.Select(each => each.ToString()).Should().Equal(
+                "BillingAccess { Permission = billing.close }", "BillingAccess { Permission = settings.manage }");
+    }
+
     /// <summary>A current user whose host answers the user a test gives it, where nothing was begun.</summary>
     public static DTS.DDD.Abstractions.Access.ICurrentUser Answering(DTS.DDD.Abstractions.Access.CurrentUserSnapshot user)
         => new DTS.DDD.Access.CurrentUser(source: new Fixed(user));
