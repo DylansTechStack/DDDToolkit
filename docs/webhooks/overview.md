@@ -10,7 +10,12 @@ The package `DylansTechStack.Pro.Webhooks` of DTS Pro has the calculations of a 
 check of a received message, the key that finds a duplicate, and the moment of the next attempt. Its namespace is `DTS.Webhooks`.
 
 The package has no table and sends no request. Your module stores the secrets, the received messages and the sends. For example, Harbor Works
-sends each new inspection to its ERP, and the ERP sends each new quay to Harbor Works.
+sends each new inspection to its enterprise resource planning (ERP) system, such as the system with the invoices. The ERP sends each new quay to
+Harbor Works.
+
+The signature is a hash-based message authentication code (HMAC) with SHA-256, called HMAC-SHA256 below. The sender calculates the code from the
+body and a secret, and the receiver calculates the code again with the same secret. For example, a body with a changed `code` gives another
+signature, so the receiver refuses the message.
 
 The diagram shows one message from the sender to the receiver (purple: the package; green: your application's code).
 
@@ -32,6 +37,8 @@ flowchart LR
 
 ## Sign a request
 
+**InspectionSender.cs**
+
 ```csharp
 var format = new SignatureFormat { TimestampHeader = "X-Signature-Timestamp" };
 await WebhookSignature.SignAsync(request, secret, format, clock.GetUtcNow(), cancellationToken);
@@ -49,6 +56,8 @@ await WebhookSignature.SignAsync(request, secret, format, clock.GetUtcNow(), can
 | `TimestampHeader` | `null`. The signature then covers the body only. |
 
 ## Check a received message
+
+**ErpWebhookEndpoint.cs**
 
 ```csharp
 var verdict = WebhookSignature.Verify(body, name => request.Headers[name], secrets, format, clock.GetUtcNow());
@@ -76,6 +85,8 @@ the id that the sender gives the message, or from the body for a sender without 
 webhook, and delete old rows with a job. Your application chooses how long a row stays.
 
 ## Try a failed send again
+
+**InspectionSender.cs**
 
 ```csharp
 if (RetrySchedule.IsRetryable((int)response.StatusCode)
