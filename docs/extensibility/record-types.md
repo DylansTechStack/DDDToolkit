@@ -75,6 +75,7 @@ var added = await recordTypes.AddAsync<WorkOrder>(
 | `RenameAsync`, `DescribeAsync`, `SetIconAsync` | Change the label, the description or the icon. The key stays the same. |
 | `SetParentAsync` | Puts a type below another type, or at the top. |
 | `AllowPlaceAsync`, `DisallowPlaceAsync` | Add and remove a place that a record of the type can have in a hierarchy of records. |
+| `SetReleaseAsync`, `ClearReleaseAsync` | Set and remove the moment from which an audience sees the records of the type. |
 | `MoveAsync` | Moves a type in the list. The subtypes of a type come directly after that type. |
 | `ArchiveAsync`, `RestoreAsync` | Archive a type and restore it. |
 
@@ -173,6 +174,64 @@ var atTheTop = await recordTypes.AllowPlaceAsync<WorkOrder>("painting", null, ca
 - `Parent` gives a subtype the fields of the type above it. A subtype without places has the places of the type above it.
 - A place below "Repair" is also a place below the subtypes of "Repair". For example, a painting job can be below a quay repair.
 
+## Showing records to an audience
+
+An audience is a group of readers from outside the tenant. For example, Harbor Works has the audiences `client` and `subcontractor`. The
+application has the list of audiences and decides which audience a caller belongs to. The tenant sets two things:
+
+- Per record type, the moment from which an audience sees a record of the type.
+- Per field, which audiences see the field.
+
+The diagram shows one repair of Harbor Works for its client. Purple: the settings of the tenant; green: what the client reads; red: what
+the client does not read.
+
+```mermaid
+flowchart LR
+    type["<b>Repair</b><br/><small>client: Manual</small>"] --> released["<b>Quay wall</b><br/><small>released</small>"]
+    type --> waiting["<b>Bollard</b><br/><small>not released</small>"]
+    released --> solution["<b>Solution</b><br/><small>client</small>"]
+    released --> costs["<b>Costs</b><br/><small>no audience</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class type strong
+    class released,solution good
+    class waiting,costs bad
+```
+
+| Moment | When the audience sees a record |
+|---|---|
+| `Never` | Never. This is the default. |
+| `Manual` | After a person released the record. |
+| `Condition` | After the condition is true. With `IsAutomatic` the application then releases the record. Without `IsAutomatic` a person releases it. |
+| `Immediate` | At once. |
+
+**Works.Application/WorkOrders/ShowWorkOrdersToClient/ShowWorkOrdersToClient.cs, the calls**
+
+```csharp
+var client = AudienceKey.Create("client");
+
+var repairs = await recordTypes.SetReleaseAsync<WorkOrder>(
+    "repair",
+    new RecordTypeRelease(client, ReleaseMoment.Condition) { Condition = ReleaseCondition.Filled(FieldKey.Create("solution")) },
+    cancellationToken);
+
+var solution = await fields.SetVisibleToAsync<WorkOrder>(new FieldAddress(FieldKey.Create("solution")), [client], cancellationToken);
+```
+
+- `ReleaseCondition.Filled(field)` is true when the field has a value. `ReleaseCondition.OnField(field, options)` is true when the field has one
+  of the options. `ReleaseCondition.OnProperty("Status", "Final")` is true when a property of the record has one of the values.
+- `schema.IsTrue(condition, workOrder.Fields, workOrder.RecordType, property)` returns whether the condition is true. `property` is a function of the
+  application that returns the value of a property by name.
+- `schema.ReleaseTo(workOrder.RecordType, client)` returns the setting. A subtype without a setting for the audience has the setting of the
+  type above it.
+- `schema.VisibleTo(client)` returns a schema with only the fields that the client sees. Use that schema for `Read`, a filter, an order and an
+  export when the caller is a client.
+- Extensibility stores no release of a record and refuses no caller. The application stores the release, and its `[RowAccess]` rule selects the
+  released records.
+- A changed setting does not change the releases that exist.
+- A new field has no audience, so nobody outside the tenant sees the field before the tenant shows it.
+
 ## Choosing the types of a field
 
 A field belongs to every work order, or to one or more types. `RecordTypes` of a `FieldDefinition` has the keys of the types. An
@@ -234,9 +293,9 @@ installation.ChangeFields(schema, inputs, recordType: "pump");
 
 ## Record types in GraphQL
 
-`AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon`, `parent`, `places` and `isArchived`.
+`AddExtensibilityTypes()` adds the type `RecordType` with `key`, `label`, `labels`, `description`, `icon`, `parent`, `places`, `releases` and `isArchived`.
 A place is a `RecordTypePlace` with the field `above`. `above` has the key of the type of the record directly above, or `null` for the top.
-`FieldDefinition` has `recordTypes`. The package adds no query and no mutation.
+A `RecordTypeRelease` has `audience`, `moment`, `condition` and `isAutomatic`. `FieldDefinition` has `recordTypes` and `audiences`. The package adds no query and no mutation.
 
 The module Inspections of the [Tenancy sample](../tenancy/the-sample.md) has record types on its inspections:
 
@@ -250,11 +309,13 @@ query {
 mutation {
   inspectionRecordTypeAdd(input: { label: [{ language: "en", text: "Crane inspection" }] }) { recordType { key } }
   inspectionRecordTypePlaceAllow(input: { key: "repeat_inspection", above: "crane_inspection" }) { recordType { places { above } } }
+  inspectionRecordTypeReleaseSet(input: { key: "crane_inspection", audience: "client", moment: manual }) { recordType { releases { audience moment } } }
+  inspectionFieldAudiencesSet(input: { field: { key: "remarks" }, audiences: ["client"] }) { fieldDefinition { audiences } }
 }
 ```
 
 - The mutations `inspectionRecordTypeAdd`, `inspectionRecordTypeParentSet`, `inspectionRecordTypePlaceAllow`, `inspectionRecordTypePlaceDisallow`,
-  `inspectionRecordTypeArchive` and `inspectionFieldRecordTypesSet` need the permission `inspections.fields.manage` at the tenant.
+  `inspectionRecordTypeReleaseSet`, `inspectionRecordTypeArchive`, `inspectionFieldRecordTypesSet` and `inspectionFieldAudiencesSet` need the permission `inspections.fields.manage` at the tenant.
 - `inspectionRecordTypesBelow` returns the types for the picker of a follow-up inspection. The handler of the query filters the types with
   `AllowsPlace`.
 - `inspectionRecordTypeAdd` takes a `key`. Without a key, the key comes from the label.

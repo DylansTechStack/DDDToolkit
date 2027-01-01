@@ -10,10 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.108.0] - 2027-01-01
+
 ### Changed
 
 - The page `docs/extensibility/using-fields.md` and the agent skill describe `NewField.Source` and `SetSourceAsync` of DTS Pro. A tenant uses
   `NewField.Source` to add a measured field.
+- The page `docs/extensibility/record-types.md` and the agent skill describe audiences of DTS Pro. A tenant sets per record type when an audience
+  sees a record, and per field which audiences see the field.
 
 ## [0.107.0] - 2026-12-31
 
