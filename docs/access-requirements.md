@@ -358,6 +358,15 @@ is the place where the caller must hold it:
 permission is held. Tenancy declares that it is held for the whole tenant. In a project where no package declares it,
 `[RequiresPermission]` is [DDD00080](diagnostics.md#ddd00080).
 
+A request may have `[RequiresPermission]` more than once. The caller then holds every permission that the attributes name. For example, a command
+that deletes the books needs the permission for the books and the permission for the settings of the tenant:
+
+```csharp
+[RequiresPermission(BillingPermissions.CloseTheBooks)]
+[RequiresPermission(TenancyPermissions.SettingsManage)]
+public sealed record DeleteBooksCommand(int Year) : IBillingRequest;
+```
+
 A marker goes on a positional parameter of a record, or on a property. The generator also reads
 `[property: AtUnit(permission)]`. No attribute names a member with a string or with `nameof`.
 
@@ -675,6 +684,7 @@ attribute, `PlanCheck` and its registration.
   next to `[Operator]`, add nothing to what the other attribute already requires. The build reports
   [DDD00084](diagnostics.md#ddd00084). A package states what its requirement already requires with `Implies` on its
   `[StatesRequirement]` or `[PermissionMarker]`, so a module's own attribute follows the same rule.
+- **Two permissions for the whole tenant are two `[RequiresPermission]` attributes.** The caller must hold both permissions.
 - **Two permissions at two places need a marker on each place.** Each marker names its own permission, and the request
   requires both. Two markers of one kind are allowed, such as the unit a seat leaves and the unit it moves to.
 - **A derived request adds to its base.** A request that derives from a request with requirement attributes, and has

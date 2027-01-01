@@ -36,13 +36,16 @@ namespace DTS.DDD.Access;
 /// <c>AccessRequirement.Any(AccessRequirement.Own(request.Seat), ...)</c>.
 /// </para>
 /// <para>
+/// A request may have the attribute more than once. The caller then holds every permission that the attributes name.
+/// </para>
+/// <para>
 /// On the module's interface, <c>[AccessRequests, RequiresPermission(BillingPermissions.Read)]</c> is the module's
 /// default. A request of the module that states no requirement of its own then requires the permission for the whole
 /// tenant.
 /// </para>
 /// </remarks>
 /// <param name="permission">The permission the caller holds: a constant, one of the catalogue's.</param>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Interface, Inherited = false)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Interface, AllowMultiple = true, Inherited = false)]
 public sealed class RequiresPermissionAttribute(string permission) : Attribute
 {
     /// <summary>The permission the caller holds.</summary>

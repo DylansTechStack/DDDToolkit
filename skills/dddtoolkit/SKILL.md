@@ -390,7 +390,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 |---|---|
 | anyone, also a caller who did not sign in | `[AllowAnonymous]` |
 | a signed-in user | `[SignedIn]` |
-| a permission without a marker | `[RequiresPermission(permission)]` |
+| a permission without a marker | `[RequiresPermission(permission)]`. Write the attribute once per permission. The caller must hold every permission. |
 | a permission at the place the member names | a package's permission marker on the member: `[AtUnit(permission)]`, `[OnResource(permission)]` |
 | a permission at one unit or more, or on one resource or more | a package's attribute on the request: `[AtAnyUnit(permission)]`, `[OnAnyResource<TResourceId>(permission)]` |
 | the caller's own value, or the request's only permission | `[OrOwn]` on the member |
@@ -657,6 +657,22 @@ Full pages: `stored-secrets/overview` and `stored-secrets/using-secrets`.
 - Check that the scheme is `https`. The handler does not refuse `http`.
 
 Full page: `outbound/overview`.
+
+## Webhooks and signed messages
+
+`DylansTechStack.Pro.Webhooks` (since 0.109.0) calculates a signature, checks a received message and plans the next attempt. Do not call
+`HMACSHA256` by hand for a webhook.
+
+- `WebhookSignature.SignAsync(request, secret, new SignatureFormat(), now, cancellationToken)` signs the body of a request. Sign each attempt
+  just before the send.
+- `WebhookSignature.Verify(body, header, secrets, format, now)` returns a `SignatureVerdict`. Pass the bytes that the endpoint read. Pass two
+  secrets while the sender changes its secret, from `ISecretService.ReadAllAsync`.
+- `WebhookSignature.VerifyKey` checks a fixed key for a sender that cannot sign.
+- `DeliveryKey.Of(body, deliveryId)` returns the key of a received message. Store the key with a unique index per webhook.
+- `RetrySchedule.Default.NextAttemptAt(failedAttempts, now, retryAfter)` returns the moment of the next attempt, or `null` after 6 attempts.
+  `RetrySchedule.IsRetryable(status)` and `RetrySchedule.RetryAfterOf(response, now)` read the response.
+
+Full page: `webhooks/overview`.
 
 ## Live screens
 

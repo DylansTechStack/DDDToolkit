@@ -310,6 +310,12 @@ const sidebars = {
           link: { type: 'doc', id: 'outbound/overview' },
           items: [{ type: 'doc', id: 'outbound/overview', label: 'Overview' }],
         },
+        {
+          type: 'category',
+          label: 'Webhooks',
+          link: { type: 'doc', id: 'webhooks/overview' },
+          items: [{ type: 'doc', id: 'webhooks/overview', label: 'Overview' }],
+        },
         'package-guarantees',
         'design-principles',
         'writing-a-supporting-domain',
