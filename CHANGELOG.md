@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The page `docs/webhooks/overview.md` and the agent skill describe the package `DylansTechStack.Pro.Webhooks` of DTS Pro. The package signs a
+  message, checks a received message, finds a duplicate and plans the next attempt of a failed send.
+
 ## [0.108.0] - 2027-01-01
 
 ### Changed

@@ -658,6 +658,22 @@ Full pages: `stored-secrets/overview` and `stored-secrets/using-secrets`.
 
 Full page: `outbound/overview`.
 
+## Webhooks and signed messages
+
+`DylansTechStack.Pro.Webhooks` (since 0.109.0) calculates a signature, checks a received message and plans the next attempt. Do not call
+`HMACSHA256` by hand for a webhook.
+
+- `WebhookSignature.SignAsync(request, secret, new SignatureFormat(), now, cancellationToken)` signs the body of a request. Sign each attempt
+  just before the send.
+- `WebhookSignature.Verify(body, header, secrets, format, now)` returns a `SignatureVerdict`. Pass the bytes that the endpoint read. Pass two
+  secrets while the sender changes its secret, from `ISecretService.ReadAllAsync`.
+- `WebhookSignature.VerifyKey` checks a fixed key for a sender that cannot sign.
+- `DeliveryKey.Of(body, deliveryId)` returns the key of a received message. Store the key with a unique index per webhook.
+- `RetrySchedule.Default.NextAttemptAt(failedAttempts, now, retryAfter)` returns the moment of the next attempt, or `null` after 6 attempts.
+  `RetrySchedule.IsRetryable(status)` and `RetrySchedule.RetryAfterOf(response, now)` read the response.
+
+Full page: `webhooks/overview`.
+
 ## Live screens
 
 A screen that shows changes while it is open uses Realtime of DTS Pro (`DylansTechStack.Pro.Realtime`). Do not write a change table,
