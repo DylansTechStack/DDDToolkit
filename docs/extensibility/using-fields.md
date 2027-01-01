@@ -62,7 +62,9 @@ public static class WorkOrderFields
   line, a postal code, a city and a country. A value of the type `Reference` refers to a person or a company. See
   [Fields that refer to a person or a company](#fields-that-refer-to-a-person-or-a-company).
 - `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
-  field with `ChangeFieldsByModule`.
+  field with `ChangeFieldsByModule`. When a tenant adds a field, `NewField.Source` sets the
+  source of the field. For example, the field "Pressure" gets the source `Measured`. `SetSourceAsync` changes the source until a
+  record has a value for the field.
 - Read `IsRequired` in a form of your application to mark an empty field. `ChangeFields` accepts a record without the value.
   `FieldSchema.Missing` returns the required fields without a value, for an application that refuses a next step.
 
@@ -242,6 +244,7 @@ var berth = await fields.AddAsync<WorkOrder>(new FieldLabel([new("en", "Berth")]
 | `CreateCopiesAsync` | Makes the copy of every record kind of the module. A second call keeps the existing copies. |
 | `AddAsync` | Adds a field. The key comes from the label, so `Berth` gets the key `berth`. |
 | `RenameAsync`, `MoveAsync`, `SetRequiredAsync`, `SetFilterableAsync` | Change a field. The key stays the same. |
+| `SetSourceAsync` | Sets who writes the value, when no record has a value for the key. `SetSourceAsync` returns the refusal `Extensibility.Field.Source-Locked` when a record has a value for the key. |
 | `SetUnitAsync` | Sets or removes the unit of a number, when no record has a value for the key. |
 | `SetRecordTypesAsync` | Sets the record types that have the field. The key and the values stay. |
 | `RemoveAsync`, `RestoreAsync` | Hide a field and show it again. The records keep their values. |
@@ -525,6 +528,7 @@ query {
 | `Extensibility.Field.Limit-Reached` | The tenant added 100 fields to the record kind. |
 | `Extensibility.Field.NoOptions` | The field has another type than `Option`. |
 | `Extensibility.Field.NoUnit` | The field has another type than `Number`, so it has no unit. |
+| `Extensibility.Field.Source-Locked` | A record has a value, so the source cannot change. |
 | `Extensibility.Field.Unit-Locked` | A record has a value, so the unit cannot change. |
 | `Extensibility.Field.NotSortable` | The field has the type `Address` or `Reference`, and a list cannot sort on it. |
 | `Extensibility.Field.NoChoiceLists` | The field has another type than `Reference`, so it has no choice lists. |

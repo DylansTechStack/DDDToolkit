@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- The page `docs/extensibility/using-fields.md` and the agent skill describe `NewField.Source` and `SetSourceAsync` of DTS Pro. A tenant uses
+  `NewField.Source` to add a measured field.
+
 ## [0.107.0] - 2026-12-31
 
 ### Added
