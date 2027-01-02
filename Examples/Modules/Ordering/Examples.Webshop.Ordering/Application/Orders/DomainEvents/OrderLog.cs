@@ -14,11 +14,12 @@ namespace Examples.Webshop.Ordering.Application.Orders;
 /// <para>
 /// Ordering is the only module that dispatches in process as well. The events of Catalog, Inventory and
 /// Payments go to the other modules and nowhere else. <c>AddOrderingHandlers()</c>, which the toolkit's
-/// generator writes, registers this class for its three events.
+/// generator writes, registers this class for its four events.
 /// </para>
 /// </remarks>
 public sealed class OrderLog(ILogger<OrderLog> logger)
-    : INotificationHandler<OrderPlaced>, INotificationHandler<OrderConfirmed>, INotificationHandler<OrderCancelled>
+    : INotificationHandler<OrderPlaced>, INotificationHandler<OrderConfirmed>, INotificationHandler<OrderCancelled>,
+        INotificationHandler<OrderRefused>
 {
     public ValueTask Handle(OrderPlaced notification, CancellationToken cancellationToken)
     {
@@ -42,6 +43,12 @@ public sealed class OrderLog(ILogger<OrderLog> logger)
     public ValueTask Handle(OrderCancelled notification, CancellationToken cancellationToken)
     {
         logger.LogInformation("Order {OrderId} was cancelled: {Reason}", notification.OrderId, notification.Reason);
+        return default;
+    }
+
+    public ValueTask Handle(OrderRefused notification, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("An order was refused, because {UnknownSkus} is not for sale.", string.Join(", ", notification.UnknownSkus));
         return default;
     }
 }

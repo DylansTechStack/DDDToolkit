@@ -439,6 +439,73 @@ public sealed class OutboxTests(ExplicitCurrentUserPostgres postgres) : IDisposa
     }
 
     [Fact]
+    public async Task AddToOutbox_stores_an_event_without_an_aggregate_and_the_processor_delivers_it()
+    {
+        using var host = CreateHost();
+        var refused = new ShelfRenamed(ShelfId.CreateUnique(), "Poetry");
+
+        await host.InScopeAsync(async context =>
+        {
+            context.AddToOutbox(refused);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        using (var check = _db.CreateLibraryContext())
+        {
+            var row = await check.Outbox.SingleAsync(TestContext.Current.CancellationToken);
+            row.Id.Should().Be(refused.EventId);
+            row.EventName.Should().Be("shelf.renamed");
+            row.OccurredAt.Should().Be(refused.OccurredAt);
+            row.CreatedAt.Should().Be(_clock.GetUtcNow());
+            row.AggregateType.Should().BeNull();
+            row.AggregateId.Should().BeNull();
+        }
+
+        await host.InScopeAsync(async (_, services) => await services.GetRequiredService<OutboxProcessor<LibraryContext>>().ProcessPendingAsync(cancellationToken: TestContext.Current.CancellationToken));
+        host.Recorder.Events.Should().ContainSingle().Which.Should().Be(refused);
+    }
+
+    [Fact]
+    public async Task AddToOutbox_stores_nothing_without_a_save()
+    {
+        using var host = CreateHost();
+
+        await host.InScopeAsync(context =>
+        {
+            context.AddToOutbox(new ShelfRenamed(ShelfId.CreateUnique(), "Poetry"));
+            return Task.CompletedTask;
+        });
+
+        using var check = _db.CreateLibraryContext();
+        (await check.Outbox.CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+    }
+
+    [Fact]
+    public void AddToOutbox_refuses_a_context_without_an_outbox()
+    {
+        var services = new ServiceCollection();
+        services.AddDDDToolkitEntityFramework(o => o.DispatchInProcess((_, _, _) => Task.CompletedTask));
+        services.AddDbContext<LibraryContext>((sp, options) => options.UseSqlite(_db.Connection).UseDDDToolkit(sp));
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<LibraryContext>();
+
+        var act = () => context.AddToOutbox(new ShelfRenamed(ShelfId.CreateUnique(), "Poetry"));
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*LibraryContext*UseOutbox*");
+    }
+
+    [Fact]
+    public void AddToOutbox_refuses_a_context_without_the_toolkit()
+    {
+        using var context = _db.CreateLibraryContext();
+
+        var act = () => context.AddToOutbox(new ShelfRenamed(ShelfId.CreateUnique(), "Poetry"));
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*LibraryContext*UseDDDToolkit*");
+    }
+
+    [Fact]
     public async Task Outbox_without_the_table_in_the_model_fails_with_guidance()
     {
         var services = new ServiceCollection();

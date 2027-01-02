@@ -338,6 +338,52 @@ options.UseOutbox(outbox =>
 [Integration events](integration-events.md) covers sinks, the published contract that differs from your domain
 event, and the inbox that makes at-least-once delivery safe to consume.
 
+### An event without an aggregate
+
+An aggregate raises its events with `RaiseDomainEvent`. A handler can finish without changing an aggregate and still
+need to publish an event. For example, the Ordering module refuses an order for a product that is not for sale. The
+module stores no `Order`, so no aggregate can raise `OrderRefused`.
+
+`AddToOutbox` in `DTS.DDD.EntityFramework.Outbox` adds the outbox row of an event that no aggregate raised. The diagram
+shows the refused order. Purple: the row that `AddToOutbox` adds. Green: the delivered event. Grey: the order, which
+the module does not store.
+
+```mermaid
+flowchart LR
+    endpoint["<b>POST /orders</b><br/><small>unknown product</small>"]
+    order["<b>Order</b><br/><small>not stored</small>"]
+    row["<b>Outbox row</b><br/><small>OrderRefused, no aggregate</small>"]
+    log["<b>OrderLog</b><br/><small>handles OrderRefused</small>"]
+    endpoint -.-> order
+    endpoint -->|"AddToOutbox, SaveChanges"| row
+    row -->|"processor"| log
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class row strong
+    class log good
+    class order muted
+```
+
+**[`Ordering/Api/OrderingEndpoints.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/OrderingEndpoints.cs)**
+
+```csharp
+if (priced.UnknownSkus.Count > 0)
+{
+    orders.AddToOutbox(new OrderRefused(priced.UnknownSkus));
+    await orders.SaveChangesAsync(cancellationToken);
+}
+```
+
+- The next `SaveChanges` stores the row, in the same transaction as the other changes of the context.
+- The processor delivers the event in the same way as an event of an aggregate. The event type needs the same registration.
+- `AggregateType` and `AggregateId` of the row are null.
+- An event log that keeps the event also gets a row.
+- `AddToOutbox` throws an `InvalidOperationException` for a context without an outbox.
+
+Raise an event about a change of an aggregate with `RaiseDomainEvent`, so the event exists only when the aggregate
+changed.
+
 ### Observers
 
 An observer receives the domain events that a batch delivered. Register it with `outbox.Observe<TObserver>()`. An

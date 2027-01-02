@@ -31,3 +31,10 @@ public sealed record OrderConfirmed(OrderId OrderId, Address ShipTo) : DomainEve
 
 /// <summary>The order will not be delivered. Published as <see cref="OrderCancelledV1"/>.</summary>
 public sealed record OrderCancelled(OrderId OrderId, string Reason) : DomainEvent;
+
+/// <summary>
+/// Ordering refused an order for products that are not for sale. Ordering stores no <see cref="Order"/> then, so the
+/// endpoint adds the event with <c>AddToOutbox</c>. No other module gets this event.
+/// </summary>
+/// <param name="UnknownSkus">The SKUs without a price in <c>CatalogPrices</c>.</param>
+public sealed record OrderRefused(IReadOnlyList<string> UnknownSkus) : DomainEvent;

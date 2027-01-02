@@ -255,6 +255,10 @@ Each row stores the event's name, which by convention is the module and the clas
 Renaming a stored event's class changes that name, so pin the old one with `[DomainEventName(...)]`,
 or the rows already written are orphaned.
 
+`context.AddToOutbox(domainEvent)` in `DTS.DDD.EntityFramework.Outbox` adds an event that no aggregate raised, for
+example `OrderRefused` for an order that the handler did not store. The next `SaveChanges` stores the row, and `AggregateType` and `AggregateId`
+are null. Raise an event about a change of an aggregate with `RaiseDomainEvent`. Do not write `new OutboxMessage { ... }`.
+
 An observer gets the domain events that a batch of the processor delivered:
 
 - `outbox.Observe<TObserver>()` registers a class that implements `IOutboxObserver`.

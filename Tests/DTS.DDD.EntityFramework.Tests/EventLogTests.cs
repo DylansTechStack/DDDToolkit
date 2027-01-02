@@ -120,6 +120,26 @@ public sealed class EventLogTests : IDisposable
     }
 
     [Fact]
+    public async Task An_event_of_AddToOutbox_is_kept_without_an_aggregate()
+    {
+        await using var host = Host();
+        var renamed = new HiveRenamed(HiveId.CreateSequential(), "By the gate");
+
+        await InScopeAsync(host, async context =>
+        {
+            context.AddToOutbox(renamed);
+            await context.SaveChangesAsync(Cancellation);
+        });
+
+        var message = await InScopeAsync(host, context => context.Outbox.AsNoTracking().SingleAsync(Cancellation));
+        var entry = (await LogAsync(host)).Should().ContainSingle().Which;
+        entry.Id.Should().Be(renamed.EventId).And.Be(message.Id);
+        entry.Payload.Should().Be(message.Payload);
+        entry.AggregateType.Should().BeNull();
+        entry.AggregateId.Should().BeNull();
+    }
+
+    [Fact]
     public async Task A_failed_save_keeps_no_event()
     {
         await using var host = Host();

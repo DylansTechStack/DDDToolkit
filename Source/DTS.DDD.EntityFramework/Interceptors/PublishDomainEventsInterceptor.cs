@@ -377,18 +377,28 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDb
         return batch;
     }
 
+    /// <summary>Adds the outbox row of an event that no aggregate raised. The next save of <paramref name="context"/> stores it.</summary>
+    /// <exception cref="InvalidOperationException">The context has no outbox, or its model has no outbox table.</exception>
+    internal void AddToOutbox(DbContext context, IDomainEvent domainEvent)
+    {
+        var outbox = _options.OutboxFor(context.GetType())
+            ?? throw new InvalidOperationException(
+                $"'{context.GetType().Name}' has no outbox. " +
+                $"Call {nameof(DDDEntityFrameworkOptions.UseOutbox)}(...) in AddDDDToolkitEntityFramework.");
+        EnsureOutboxTable(context);
+        EventLogWriting? logging = null;
+        AddRow(context, domainEvent, aggregateType: null, aggregateId: null, outbox, _options.TimeProvider.GetUtcNow(), CurrentTraceParent(), ref logging);
+        if (_signals is not null)
+        {
+            Uncommitted.AddOrUpdate(context, _signals);
+        }
+    }
+
     private void WriteToOutbox(DbContext context, List<(EntityEntry Entry, IReadOnlyList<IDomainEvent> Events)> batch, OutboxOptions outbox, EventLogWriting? logging)
     {
-        if (context.Model.FindEntityType(typeof(OutboxMessage)) is null)
-        {
-            throw new InvalidOperationException(
-                $"An outbox is configured for '{context.GetType().Name}' but its model does not contain the outbox table. " +
-                $"Call modelBuilder.{nameof(OutboxModelBuilderExtensions.AddDomainEventOutbox)}() in OnModelCreating.");
-        }
-
-        var log = outbox.EventLog;
+        EnsureOutboxTable(context);
         var now = _options.TimeProvider.GetUtcNow();
-        var traceParent = Activity.Current is { IdFormat: ActivityIdFormat.W3C } current ? current.Id : null;
+        var traceParent = CurrentTraceParent();
 
         foreach (var (entry, events) in batch)
         {
@@ -397,63 +407,79 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDb
 
             foreach (var domainEvent in events)
             {
-                // The name and version the event was registered under, which the generated registration
-                // wrote down at compile time. Only an event nobody registered is asked for its attributes.
-                if (!outbox.EventTypes.TryDescribe(domainEvent.GetType(), out var eventName, out var version))
-                {
-                    eventName = DomainEventName.For(domainEvent);
-                    version = IntegrationEventContract.VersionOf(domainEvent.GetType());
-                }
-
-                var payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), outbox.JsonOptions);
-
-                context.Add(new OutboxMessage
-                {
-                    Id = domainEvent.EventId,
-                    EventName = eventName,
-                    // The shape, not just the name: a row read after a deployment has to say which
-                    // version of the event it was written as. Defaults to 1 for an event that never
-                    // carried [IntegrationEvent].
-                    Version = version,
-                    Payload = payload,
-                    OccurredAt = domainEvent.OccurredAt,
-                    AggregateType = aggregateType,
-                    AggregateId = aggregateId,
-                    TraceParent = traceParent,
-                    CreatedAt = now,
-                });
-
-                if (log is null || !log.Keeps(domainEvent))
-                {
-                    continue;
-                }
-
-                // Asked before the events left their aggregates, wherever one of them is kept; here for an event
-                // that only showed itself afterwards.
-                logging ??= EventLogWritingFor(context);
-
-                // The same facts as the outbox row, and none of its delivery state: this row is added here and
-                // never touched again.
-                var row = context.Add(new EventLogEntry
-                {
-                    Id = domainEvent.EventId,
-                    EventName = eventName,
-                    Version = version,
-                    Payload = payload,
-                    OccurredAt = domainEvent.OccurredAt,
-                    RecordedAt = now,
-                    AggregateType = aggregateType,
-                    AggregateId = aggregateId,
-                    ActedByKind = logging.ActedBy.Kind,
-                    ActedById = logging.ActedBy.Id,
-                    ActedByScope = logging.ActedBy.Scope,
-                });
-
-                foreach (var fields in logging.Fields)
-                {
-                    fields.Fill(domainEvent, row);
-                }
+                AddRow(context, domainEvent, aggregateType, aggregateId, outbox, now, traceParent, ref logging);
             }
+        }
+    }
+
+    private static void EnsureOutboxTable(DbContext context)
+    {
+        if (context.Model.FindEntityType(typeof(OutboxMessage)) is null)
+        {
+            throw new InvalidOperationException(
+                $"An outbox is configured for '{context.GetType().Name}' but its model does not contain the outbox table. " +
+                $"Call modelBuilder.{nameof(OutboxModelBuilderExtensions.AddDomainEventOutbox)}() in OnModelCreating.");
+        }
+    }
+
+    private static string? CurrentTraceParent() => Activity.Current is { IdFormat: ActivityIdFormat.W3C } current ? current.Id : null;
+
+    private void AddRow(
+        DbContext context, IDomainEvent domainEvent, string? aggregateType, string? aggregateId, OutboxOptions outbox, DateTimeOffset now, string? traceParent,
+        ref EventLogWriting? logging)
+    {
+        // The generated registration stores the name and the version at compile time. For an event without a
+        // registration, DomainEventName.For and IntegrationEventContract.VersionOf read its attributes.
+        if (!outbox.EventTypes.TryDescribe(domainEvent.GetType(), out var eventName, out var version))
+        {
+            eventName = DomainEventName.For(domainEvent);
+            version = IntegrationEventContract.VersionOf(domainEvent.GetType());
+        }
+
+        var payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), outbox.JsonOptions);
+
+        context.Add(new OutboxMessage
+        {
+            Id = domainEvent.EventId,
+            EventName = eventName,
+            // The version tells a reader after a deployment which shape of the event the row holds. The
+            // version is 1 for an event without [IntegrationEvent].
+            Version = version,
+            Payload = payload,
+            OccurredAt = domainEvent.OccurredAt,
+            AggregateType = aggregateType,
+            AggregateId = aggregateId,
+            TraceParent = traceParent,
+            CreatedAt = now,
+        });
+
+        if (outbox.EventLog is not { } log || !log.Keeps(domainEvent))
+        {
+            return;
+        }
+
+        // logging is null for AddToOutbox, and for a save in which no aggregate had a kept event when the save started.
+        logging ??= EventLogWritingFor(context);
+
+        // The log row copies the facts of the outbox row without its delivery state. No code changes the log row after this line.
+        var row = context.Add(new EventLogEntry
+        {
+            Id = domainEvent.EventId,
+            EventName = eventName,
+            Version = version,
+            Payload = payload,
+            OccurredAt = domainEvent.OccurredAt,
+            RecordedAt = now,
+            AggregateType = aggregateType,
+            AggregateId = aggregateId,
+            ActedByKind = logging.ActedBy.Kind,
+            ActedById = logging.ActedBy.Id,
+            ActedByScope = logging.ActedBy.Scope,
+        });
+
+        foreach (var fields in logging.Fields)
+        {
+            fields.Fill(domainEvent, row);
         }
     }
 

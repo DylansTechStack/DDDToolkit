@@ -52,6 +52,9 @@ public static class OrderingModule
             // for; this line only says that it happens. Nothing is found by reflection when it runs.
             outbox.AddOrderingIntegrationEvents();
 
+            // OrderLog gets this event, and no other module does.
+            outbox.DoNotPublish<OrderRefused>();
+
             // In a monolith: the other modules in this process. In a service: a queue or a broker.
             host.Publish(outbox);
 
