@@ -13,8 +13,8 @@ public static class OutboxContextExtensions
     /// delivers the event in the same way as an event of an aggregate. <see cref="OutboxMessage.AggregateType"/> and
     /// <see cref="OutboxMessage.AggregateId"/> stay null.
     /// <para>
-    /// An event that describes a change of an aggregate belongs in <c>RaiseDomainEvent</c> of that aggregate. Use this method for the result of work that
-    /// stored no aggregate, for example the answer to a message that a module refused.
+    /// An event that describes a change of an aggregate belongs in <c>RaiseDomainEvent</c> of that aggregate. Call <c>AddToOutbox</c> in a
+    /// handler that publishes an event without changing an aggregate, for example for an order that the handler refused.
     /// </para>
     /// </summary>
     /// <param name="context">The context that saves the row. Its options come from <c>UseDDDToolkit</c>, and it has an outbox.</param>

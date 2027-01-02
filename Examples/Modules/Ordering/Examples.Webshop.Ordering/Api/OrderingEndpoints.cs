@@ -1,5 +1,6 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
+using DTS.DDD.EntityFramework.Outbox;
 using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
 using DTS.DDD.Results;
@@ -52,6 +53,12 @@ public static class OrderingEndpoints
 
             var priced = OrderPricer.Price(body.Lines.Select(line => new OrderPricer.RequestedLine(line.Sku, line.Quantity)), prices);
             errors.AddRange(priced.UnknownSkus.Select(sku => new ValidationError($"{sku} is not for sale.", "lines", "UnknownSku", sku)));
+            if (priced.UnknownSkus.Count > 0)
+            {
+                // Ordering stores no Order here, so no aggregate can raise OrderRefused.
+                orders.AddToOutbox(new OrderRefused(priced.UnknownSkus));
+                await orders.SaveChangesAsync(cancellationToken);
+            }
 
             if (errors.Count > 0)
             {

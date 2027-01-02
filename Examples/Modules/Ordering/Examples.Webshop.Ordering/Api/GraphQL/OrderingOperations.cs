@@ -1,5 +1,6 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
+using DTS.DDD.EntityFramework.Outbox;
 using DTS.DDD.Exceptions;
 using Examples.Webshop.Ordering.Contracts;
 using HotChocolate;
@@ -46,6 +47,8 @@ public static class OrderingMutations
         var priced = OrderPricer.Price(input.Lines.Select(line => new OrderPricer.RequestedLine(line.Sku, line.Quantity)), prices);
         if (priced.UnknownSkus.Count > 0)
         {
+            orders.AddToOutbox(new OrderRefused(priced.UnknownSkus));
+            await orders.SaveChangesAsync(cancellationToken);
             throw new GraphQLException(priced.UnknownSkus
                 .Select(sku => ErrorBuilder.New().SetMessage($"{sku} is not for sale.").SetCode("UNKNOWN_SKU").SetExtension("sku", sku).Build())
                 .ToArray());

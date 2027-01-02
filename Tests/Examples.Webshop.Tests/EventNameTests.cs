@@ -25,6 +25,7 @@ public sealed class EventNameTests
         { typeof(OrderPlaced), "ordering.order-placed", 1, Ordering.OrderingEventNames.OrderPlaced },
         { typeof(OrderConfirmed), "ordering.order-confirmed", 1, Ordering.OrderingEventNames.OrderConfirmed },
         { typeof(OrderCancelled), "ordering.order-cancelled", 1, Ordering.OrderingEventNames.OrderCancelled },
+        { typeof(OrderRefused), "ordering.order-refused", 1, Ordering.OrderingEventNames.OrderRefused },
         { typeof(ProductListed), "catalog.product-listed", 1, Catalog.CatalogEventNames.ProductListed },
         { typeof(ProductPriceChanged), "catalog.product-price-changed", 1, Catalog.CatalogEventNames.ProductPriceChanged },
         { typeof(StockReserved), "inventory.stock-reserved", 1, Inventory.InventoryEventNames.StockReserved },

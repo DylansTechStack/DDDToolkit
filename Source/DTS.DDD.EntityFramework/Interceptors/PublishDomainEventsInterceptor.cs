@@ -428,8 +428,8 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDb
         DbContext context, IDomainEvent domainEvent, string? aggregateType, string? aggregateId, OutboxOptions outbox, DateTimeOffset now, string? traceParent,
         ref EventLogWriting? logging)
     {
-        // The name and version the event was registered under, which the generated registration
-        // wrote down at compile time. Only an event nobody registered is asked for its attributes.
+        // The generated registration stores the name and the version at compile time. For an event without a
+        // registration, DomainEventName.For and IntegrationEventContract.VersionOf read its attributes.
         if (!outbox.EventTypes.TryDescribe(domainEvent.GetType(), out var eventName, out var version))
         {
             eventName = DomainEventName.For(domainEvent);
@@ -442,9 +442,8 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDb
         {
             Id = domainEvent.EventId,
             EventName = eventName,
-            // The shape, not just the name: a row read after a deployment has to say which
-            // version of the event it was written as. Defaults to 1 for an event that never
-            // carried [IntegrationEvent].
+            // The version tells a reader after a deployment which shape of the event the row holds. The
+            // version is 1 for an event without [IntegrationEvent].
             Version = version,
             Payload = payload,
             OccurredAt = domainEvent.OccurredAt,
@@ -459,12 +458,10 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDb
             return;
         }
 
-        // Asked before the events left their aggregates, wherever one of them is kept; here for an event
-        // that only showed itself afterwards.
+        // logging is null for AddToOutbox, and for a save in which no aggregate had a kept event when the save started.
         logging ??= EventLogWritingFor(context);
 
-        // The same facts as the outbox row, and none of its delivery state: this row is added here and
-        // never touched again.
+        // The log row copies the facts of the outbox row without its delivery state. No code changes the log row after this line.
         var row = context.Add(new EventLogEntry
         {
             Id = domainEvent.EventId,

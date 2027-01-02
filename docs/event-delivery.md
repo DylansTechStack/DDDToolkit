@@ -340,15 +340,39 @@ event, and the inbox that makes at-least-once delivery safe to consume.
 
 ### An event without an aggregate
 
-An aggregate raises its events with `RaiseDomainEvent`. Some work ends without an aggregate and still has a result to
-send. For example, a module receives an order from another system, refuses it, and answers the refusal. The module
-stored no order, so no aggregate can raise the answer.
+An aggregate raises its events with `RaiseDomainEvent`. A handler can finish without changing an aggregate and still
+need to publish an event. For example, the Ordering module refuses an order for a product that is not for sale. The
+module stores no `Order`, so no aggregate can raise `OrderRefused`.
 
-`AddToOutbox` in `DTS.DDD.EntityFramework.Outbox` adds the outbox row of such an event to the context:
+`AddToOutbox` in `DTS.DDD.EntityFramework.Outbox` adds the outbox row of an event that no aggregate raised. The diagram
+shows the refused order. Purple: the row that `AddToOutbox` adds. Green: the delivered event. Grey: the order, which
+the module does not store.
+
+```mermaid
+flowchart LR
+    endpoint["<b>POST /orders</b><br/><small>unknown product</small>"]
+    order["<b>Order</b><br/><small>not stored</small>"]
+    row["<b>Outbox row</b><br/><small>OrderRefused, no aggregate</small>"]
+    log["<b>OrderLog</b><br/><small>handles OrderRefused</small>"]
+    endpoint -.-> order
+    endpoint -->|"AddToOutbox, SaveChanges"| row
+    row -->|"processor"| log
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class row strong
+    class log good
+    class order muted
+```
+
+**[`Ordering/Api/OrderingEndpoints.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/OrderingEndpoints.cs)**
 
 ```csharp
-context.AddToOutbox(new OrderRefused(message.Id, "The client does not exist."));
-await context.SaveChangesAsync(cancellationToken);
+if (priced.UnknownSkus.Count > 0)
+{
+    orders.AddToOutbox(new OrderRefused(priced.UnknownSkus));
+    await orders.SaveChangesAsync(cancellationToken);
+}
 ```
 
 - The next `SaveChanges` stores the row, in the same transaction as the other changes of the context.

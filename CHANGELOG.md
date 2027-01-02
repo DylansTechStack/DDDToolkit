@@ -14,9 +14,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- `context.AddToOutbox(domainEvent)` in `DTS.DDD.EntityFramework.Outbox` adds a domain event to the outbox without an aggregate. A module uses it for
-  the answer to a message that it refused, when it stored no aggregate. The next `SaveChanges` stores the row, with `AggregateType` and `AggregateId`
+- `context.AddToOutbox(domainEvent)` in `DTS.DDD.EntityFramework.Outbox` adds a domain event to the outbox without an aggregate. A handler calls
+  `AddToOutbox` to publish an event without changing an aggregate. The next `SaveChanges` stores the row, with `AggregateType` and `AggregateId`
   null. An event log that keeps the event also gets a row.
+- The Ordering module of the webshop example stores `OrderRefused` with `AddToOutbox` when a customer orders a product that is not for sale.
 
 ## [0.109.0] - 2027-01-01
 
