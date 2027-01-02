@@ -338,6 +338,28 @@ options.UseOutbox(outbox =>
 [Integration events](integration-events.md) covers sinks, the published contract that differs from your domain
 event, and the inbox that makes at-least-once delivery safe to consume.
 
+### An event without an aggregate
+
+An aggregate raises its events with `RaiseDomainEvent`. Some work ends without an aggregate and still has a result to
+send. For example, a module receives an order from another system, refuses it, and answers the refusal. The module
+stored no order, so no aggregate can raise the answer.
+
+`AddToOutbox` in `DTS.DDD.EntityFramework.Outbox` adds the outbox row of such an event to the context:
+
+```csharp
+context.AddToOutbox(new OrderRefused(message.Id, "The client does not exist."));
+await context.SaveChangesAsync(cancellationToken);
+```
+
+- The next `SaveChanges` stores the row, in the same transaction as the other changes of the context.
+- The processor delivers the event in the same way as an event of an aggregate. The event type needs the same registration.
+- `AggregateType` and `AggregateId` of the row are null.
+- An event log that keeps the event also gets a row.
+- `AddToOutbox` throws an `InvalidOperationException` for a context without an outbox.
+
+Raise an event about a change of an aggregate with `RaiseDomainEvent`, so the event exists only when the aggregate
+changed.
+
 ### Observers
 
 An observer receives the domain events that a batch delivered. Register it with `outbox.Observe<TObserver>()`. An

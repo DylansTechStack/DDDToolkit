@@ -74,6 +74,19 @@ public sealed class OutboxSignalTests : IDisposable
     }
 
     [Fact]
+    public async Task An_event_of_AddToOutbox_wakes_the_service()
+    {
+        await using var host = await StartAsync(Never);
+        await using var scope = host.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<LibraryContext>();
+
+        context.AddToOutbox(new ShelfCreated(ShelfId.CreateUnique(), "without an aggregate"));
+        await context.SaveChangesAsync(Cancellation);
+
+        await DeliveredAsync(1);
+    }
+
+    [Fact]
     public async Task A_save_in_a_transaction_wakes_the_service_after_the_commit()
     {
         await using var host = await StartAsync(Never);

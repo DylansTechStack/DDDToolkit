@@ -10,6 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.110.0] - 2027-01-02
+
+### Added
+
+- `context.AddToOutbox(domainEvent)` in `DTS.DDD.EntityFramework.Outbox` adds a domain event to the outbox without an aggregate. A module uses it for
+  the answer to a message that it refused, when it stored no aggregate. The next `SaveChanges` stores the row, with `AggregateType` and `AggregateId`
+  null. An event log that keeps the event also gets a row.
+
 ## [0.109.0] - 2027-01-01
 
 ### Added
